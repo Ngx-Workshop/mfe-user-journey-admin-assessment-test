@@ -1,21 +1,13 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { AssessmentTestDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import {
-  catchError,
-  defer,
-  EMPTY,
-  finalize,
-  Observable,
-  of,
-  tap,
-} from 'rxjs';
+import type { AdminAssessment } from '../models/assessment-test';
+import { catchError, defer, EMPTY, finalize, Observable, of, tap } from 'rxjs';
 import { AssessmentTestPayload } from '../models/assessment-test';
 import { AssessmentTestsApiService } from '../api/assessment-tests-api.service';
 import { apiError } from '../utils/api-error';
 
 interface EditorState {
   id: string | null;
-  test: AssessmentTestDto | null;
+  test: AdminAssessment | null;
   loading: boolean;
   saving: boolean;
   loadFailed: boolean;
@@ -35,19 +27,18 @@ export class AssessmentEditorStore {
     error: null,
   });
   readonly testId = computed(() => this.state().id);
-  readonly mode = computed<'create' | 'edit'>(() =>
-    this.testId() ? 'edit' : 'create'
-  );
+  readonly mode = computed<'create' | 'edit'>(() => (this.testId() ? 'edit' : 'create'));
+  readonly locked = computed(() => !!this.testId() && !!this.state().test?.hasAttempts);
   readonly loading = computed(() => this.state().loading);
   readonly saving = computed(() => this.state().saving);
   readonly loadFailed = computed(() => this.state().loadFailed);
   readonly error = computed(() => this.state().error);
 
   /** switchMap in the orchestrator cancels an obsolete session before opening another. */
-  open$(id: string | null): Observable<AssessmentTestDto | null> {
+  open$(id: string | null, copy = false): Observable<AdminAssessment | null> {
     return defer(() => {
       this.patch({
-        id,
+        id: copy ? null : id,
         test: null,
         error: null,
         loadFailed: false,
@@ -55,14 +46,11 @@ export class AssessmentEditorStore {
       });
       if (!id) return of(null);
       return this.api.get$(id).pipe(
-        tap((test) => this.patch({ test })),
+        tap((test) => this.patch({ test, loading: false })),
         catchError((error) => {
           this.patch({
             loadFailed: true,
-            error: apiError(
-              error,
-              'Could not load this test. Please retry.'
-            ),
+            error: apiError(error, 'Could not load this test. Please retry.'),
           });
           return EMPTY;
         }),
@@ -71,12 +59,13 @@ export class AssessmentEditorStore {
     });
   }
 
-  save$(
-    payload: AssessmentTestPayload
-  ): Observable<AssessmentTestDto> {
+  detach() {
+    this.patch({ id: null, test: null, error: null });
+  }
+
+  save$(payload: AssessmentTestPayload): Observable<AdminAssessment> {
     return defer(() => {
-      if (this.saving() || this.loading() || this.loadFailed())
-        return EMPTY;
+      if (this.locked() || this.saving() || this.loading() || this.loadFailed()) return EMPTY;
       const { id, test } = this.state();
       if (id && !test) return EMPTY;
       this.patch({ saving: true, error: null });

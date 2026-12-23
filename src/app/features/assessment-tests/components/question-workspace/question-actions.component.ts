@@ -1,17 +1,15 @@
+import { MatMenuModule } from '@angular/material/menu';
 import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 @Component({
   selector: 'ngx-question-actions',
-  imports: [NgxButton,
+  imports: [
+    NgxButton,
+    MatMenuModule,
     MatButtonModule,
     MatIconModule,
     MatFormFieldModule,
@@ -19,45 +17,30 @@ import { MatInputModule } from '@angular/material/input';
   ],
   template: `
     <div class="question-actions__question-actions">
-      <button
-        mat-icon-button
-        aria-label="Move question up"
-        title="Move question up"
-        [disabled]="selectedIndex() === 0"
-        (click)="move.emit(-1)"
-      >
-        <mat-icon>arrow_upward</mat-icon></button
-      ><button
-        mat-icon-button
-        aria-label="Move question down"
-        title="Move question down"
-        [disabled]="selectedIndex() === count() - 1"
-        (click)="move.emit(1)"
-      >
-        <mat-icon>arrow_downward</mat-icon></button
-      ><button
-        mat-icon-button
-        aria-label="Move question to position"
-        title="Move to a specific position"
-        (click)="openMove.emit()"
-      >
-        <mat-icon>swap_vert</mat-icon></button
-      ><button
-        mat-icon-button
-        aria-label="Duplicate question"
-        title="Duplicate question"
-        (click)="duplicate.emit()"
-      >
-        <mat-icon>content_copy</mat-icon></button
-      ><button
-        mat-icon-button
-        aria-label="Remove selected question"
-        title="Remove question (undo available)"
-        [disabled]="count() === 1"
-        (click)="remove.emit()"
-      >
-        <mat-icon>delete_outline</mat-icon>
+      <button class="at__link" aria-label="Move question to position" (click)="openMove.emit()">
+        <mat-icon>drag_indicator</mat-icon>Move
       </button>
+      <button class="at__link" aria-label="Duplicate question" (click)="duplicate.emit()">
+        <mat-icon>content_copy</mat-icon>Duplicate
+      </button>
+      <button mat-icon-button [matMenuTriggerFor]="actions" aria-label="More question actions">
+        <mat-icon>more_horiz</mat-icon>
+      </button>
+      <mat-menu #actions="matMenu" class="ngx-design-system-overlay">
+        <button mat-menu-item [disabled]="selectedIndex() === 0" (click)="move.emit(-1)">
+          Move question up
+        </button>
+        <button
+          mat-menu-item
+          [disabled]="selectedIndex() === count() - 1"
+          (click)="move.emit(1)"
+        >
+          Move question down
+        </button>
+        <button mat-menu-item [disabled]="count() === 1" (click)="remove.emit()">
+          Remove question
+        </button>
+      </mat-menu>
     </div>
     @if (moveOpen()) {
       <div class="question-actions__move-controls">
@@ -72,7 +55,9 @@ import { MatInputModule } from '@angular/material/input';
             (input)="targetChange.emit(+$any($event.target).value)"
           /><mat-hint>1–{{ count() }}</mat-hint></mat-form-field
         ><button
-          mat-flat-button ngxButton surface="outline"
+          mat-flat-button
+          ngxButton
+          surface="outline"
           [disabled]="!validMove()"
           (click)="moveTo.emit()"
         >
@@ -96,13 +81,15 @@ import { MatInputModule } from '@angular/material/input';
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
+        flex-wrap: wrap;
       }
       mat-form-field {
         width: 100%;
         min-width: 0;
       }
-      .question-actions__question-actions {
-        gap: 0;
+      .question-actions__question-actions .at__link {
+        color: var(--muted);
+        font-size: 14px;
       }
       button:focus-visible {
         outline: 2px solid var(--ngx-color-primary);

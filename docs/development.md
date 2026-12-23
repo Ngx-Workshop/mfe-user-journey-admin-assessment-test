@@ -131,3 +131,14 @@ See [subject handoff](../specs/005-document-section-subjects/handoff.md).
 See [006 handoff](../specs/006-design-system/handoff.md). All 42 ChromeHeadless tests, application/spec type checks and source layout checks pass. Isolated production output `/tmp/assessment-design-production` builds without compiler/budget warnings and contains a nonempty `3rdpartylicenses.txt`; the running development watcher/server are preserved.
 
 Hosted shell verified catalogue filtering/empty recovery, existing 51-question authoring, outline search/selection, review paging and required basics errors on desktop and 320/375/390px screens. Panel content scrolls inside the visible workspace; wizard actions remain visible. No persistent definitions were changed. Subject options currently fail from the separate localhost:3007 document service, so the browser verifies retry and existing-subject fallback rather than successful live creation. Existing unit tests cover section selection/payloads and failed/successful saves/deletes. Start the existing document-sections service for live creation verification; no endpoint change is required.
+
+## Assessment authoring redesign
+
+See the [authoring handoff](../specs/008-assessment-authoring/handoff.md).
+Check the first and last catalog pages, selection after filtering, incomplete
+questions, keyboard and drag movement, preview feedback and return to review.
+Use disposable data for saves. Start a learner attempt to check read-only and
+copy behavior. Confirm the copy has a different ID and the original is unchanged.
+The standalone page defaults to Academy Light. The host supplies the active theme.
+Production uses the bundled design-system typefaces. Material icons retain their
+runtime stylesheet and the build skips fetching Google Fonts for inlining.

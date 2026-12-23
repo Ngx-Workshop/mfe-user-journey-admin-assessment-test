@@ -14,13 +14,13 @@ asynchronous requests and lifetimes. No additional state framework is used.
 | Data access | `features/assessment-tests/api/assessment-tests-api.service.ts` | Stateless, cold assessment HTTP observables |
 | Singleton state | `features/assessment-tests/state/assessment-catalog.store.ts` | Server catalog, pending/error state, refresh/delete orchestration and success-only row removal |
 | Singleton state | `features/assessment-tests/state/assessment-editor.store.ts` | Current server definition/ID/version, load/save orchestration, pending/error state and mutation guards |
-| Local view model | `features/assessment-tests/pages/catalog/assessment-catalog.view-model.ts` | Search/subject/level/sort, ten-row pagination, clamping and derived catalog rows |
+| Local view model | `features/assessment-tests/pages/catalog/assessment-catalog.view-model.ts` | Search/subject/level/sort, seven-row pagination, clamping and derived catalog rows |
 | Local view model | `features/assessment-tests/pages/wizard/assessment-wizard.view-model.ts` | Unsaved typed form, steps, validation targets and ten-question review pages |
 | Local view model | `features/assessment-tests/components/question-workspace/question-workspace.view-model.ts` | Selection, outline filters/pages, structural edits and undo with stable FormGroup identity |
 | Form factory | `features/assessment-tests/forms/assessment-test-form.service.ts` | Stateless typed form creation, validators, structural operations and explicit raw-value payload mapping |
 | Journey orchestration | `features/assessment-tests/pages/catalog/assessment-test-list.component.ts`, `features/assessment-tests/pages/wizard/assessment-test-wizard.component.ts` | Store commands/subscriptions, route/navigation, confirmation, success feedback and unsaved guards |
 | Nested orchestration | `features/assessment-tests/components/question-workspace/question-workspace.component.ts` | Connects local workspace view model to outline, fields and toolbar; handles DOM focus and choice intents |
-| Presentation | `assessment-catalog-view`, catalog filters/rows/empty state; wizard heading/controls/basics/review; question outline/actions/fields | Typed inputs and intent outputs; no data access, singleton-store injection, navigation or snackbars |
+| Presentation | `assessment-catalog-view`, catalog filters/rows/empty state; wizard heading/basics/review; question outline/actions/fields | Typed inputs and intent outputs; no data access, singleton-store injection, navigation or snackbars |
 
 All paths above are relative to `src/app`. Every component uses OnPush and owns
 inline HTML/SCSS. Owned classes use component-specific BEM blocks/elements/modifiers.
@@ -68,7 +68,7 @@ movement and one-level removal undo preserve identity and answer associations.
 
 ## Shell and compatibility
 
-`app.ts` remains the federation route shell with shared action-bar/catalog navigation.
+`app.ts` remains the federation route shell with scoped design tokens and a router outlet.
 `bootstrap.ts` keeps its RouterOutlet-only standalone root. Default `App`, exported
 `Routes`, `remoteEntry.js`, exposures and shared dependency versions are preserved.
 The empty child route is the catalog; `tests/new` and `tests/:id` mount the guarded
@@ -84,9 +84,8 @@ Production uses `/api/assessment-test`; development replacement uses
 supplies theme and authentication; hosted rendering remains the visual integration
 boundary. Pass DestroyRef explicitly to takeUntilDestroyed for federation compatibility.
 
-The server rejects edits/deletions after learner attempts, duplicate subject/level
-and stale versions. Errors retain the draft. This refactor requires no backend,
-gateway, dependency, payload, federation or data-migration changes.
+The server rejects edits/deletions after learner attempts and stale versions.
+Sibling definitions at the same level are supported. Errors retain the draft.
 
 ## Uniform admin source layout — 2026-10-07
 
@@ -120,8 +119,22 @@ consumers together before enabling new subjects. Verify real Admin creation,
 section load/error states and learner start/resume/history through hosted gateways.
 No publication, deployment or production data changes were performed here.
 
-## Design system — 2026-11-03
+## Assessment authoring design
 
-Catalogue and all three wizard steps use the installed Ngx Workshop design system. The app owns a compact action bar; catalogue filters/results and question outline/editor use bounded panels. `components/assessment-panel.component.ts` composes public NgxPanel inputs/projection with an accessible scrolling region; `assessment-viewport.directive.ts` and the local viewport helper measure actual remaining screen height and clean up observers. Wizard controls retain visible navigation/actions outside content scrolling. Mobile switches panels while retaining form identities, selection and validation targeting. Selected question headings focus after rendering.
+The shell supplies navigation. The routed remote uses Academy and Rewind tokens
+and loads the two assessment illustrations from the remote bundle. The catalog
+keeps a selected row and exposes all its prompts. Above 940px, the inspector
+sits beside the list. Narrow screens stack it below the list.
 
-Material fields remain typed reactive controls; buttons/status/theme tokens and overlay classes match the shared system. Compact mobile panel rules target Material elements under the local wrapper. Question outline emits `questionSelect`, avoiding collisions with native search text-selection events. MVVM/data ownership, routes, guard, payloads and definition lifecycle are unchanged.
+Admin definition GETs return optional `hasAttempts`. Older servers omit the flag
+and retain their server-side write checks. Used definitions expose preview and
+copy. The guarded `tests/:copyId/copy` route loads the source and posts a fresh
+definition without identifiers or version. A rejected edit can become a copy
+without discarding the local form. Query parameter `step=1` opens Questions and
+`step=2` opens Review after validation. The default is Basics.
+
+The outline supports drag within an unfiltered page and keyboard movement across
+pages. The selected choice updates the answer string as it is edited. Removing
+that choice clears the answer. Preview renders the definition or normalized form
+locally and never calls the learner attempt APIs. Saving returns to the catalog
+with the saved ID and confirmation in router state.

@@ -1,236 +1,269 @@
-import { signal } from '@angular/core';
-import { AssessmentPanelComponent } from '../../components/assessment-panel.component';
-import { AssessmentViewportDirective } from '../../components/assessment-viewport.directive';
-import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
+import { AssessmentTestListFiltersComponent } from './assessment-test-list-filters.component';
 import {
   ChangeDetectionStrategy,
   Component,
   input,
   output,
+  signal,
+  viewChild,
+  ElementRef,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
+import { DatePipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { AssessmentTestDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
+import { AdminAssessment } from '../../models/assessment-test';
 import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
-import { AssessmentTestListAccordionComponent } from './assessment-test-list-accordion.component';
 import { AssessmentTestListEmptyStateComponent } from './assessment-test-list-empty-state.component';
-import { AssessmentTestListFiltersComponent } from './assessment-test-list-filters.component';
+import { AssessmentInspectorComponent } from './assessment-inspector.component';
+import { AssessmentPreviewComponent } from '../../components/assessment-preview.component';
 
 @Component({
   selector: 'ngx-assessment-catalog-view',
-  imports: [NgxButton, AssessmentPanelComponent, AssessmentViewportDirective,
-    MatButtonModule,
-    MatIconModule,
-    MatPaginatorModule,
-    MatProgressBarModule,
-    AssessmentTestListAccordionComponent,
-    AssessmentTestListEmptyStateComponent,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
     AssessmentTestListFiltersComponent,
+    DatePipe,
+    MatIconModule,
+    AssessmentTestListEmptyStateComponent,
+    AssessmentInspectorComponent,
+    AssessmentPreviewComponent,
   ],
   template: `
-    <section
-      class="assessment-catalog__layout" ngxAssessmentViewport
-      aria-label="Assessment catalog"
-      [attr.aria-busy]="vm().loading()"
-    >
-      <div class="assessment-catalog__switch" role="group" aria-label="Catalogue panels">
-        <button mat-button [attr.aria-pressed]="pane() === 'filters'" (click)="pane.set('filters')">Filters</button>
-        <button mat-button [attr.aria-pressed]="pane() === 'results'" (click)="pane.set('results')">Assessments</button>
-      </div>
-      <ngx-assessment-panel heading="Filter console" eyebrow="ASSESSMENTS / FILTER" shape="chamfered" [class.assessment-catalog__hidden]="pane() !== 'filters'">
-      <ngx-assessment-test-list-filters
-        [query]="vm().query()"
-        [subjects]="vm().subjects()"
-        [subjectFilter]="vm().subjectFilter()"
-        [levelCap]="vm().levelCap()"
-        [levels]="vm().levels()"
-        [sort]="vm().sort()"
-        (queryChange)="queryChange.emit($event)"
-        (subjectFilterChange)="subjectChange.emit($event)"
-        (levelCapChange)="levelChange.emit($event)"
-        (sortChange)="sortChange.emit($event)"
-      />
-      <button mat-button ngxButton surface="glass" (click)="clear.emit()">Clear filters</button>
-      </ngx-assessment-panel>
-      <ngx-assessment-panel heading="Assessments" eyebrow="ASSESSMENTS / CATALOGUE" background="grid" [resetKey]="vm().pagedTests()" [class.assessment-catalog__hidden]="pane() !== 'results'">
-      <div class="assessment-catalog__results-toolbar" assessmentPanelHeader>
-        <p role="status">
-          {{ vm().filtered().length }}
-          {{
-            vm().filtered().length === 1
-              ? 'assessment'
-              : 'assessments'
-          }}
-          @if (vm().hasFilters()) {
-            <span> of {{ vm().tests().length }}</span>
-          }
-        </p>
-        <div>
-          @if (vm().hasFilters()) {
-            <button mat-button ngxButton surface="glass" (click)="clear.emit()">
-              Clear filters
-            </button>
-          }
-          <button
-            mat-button ngxButton surface="glass"
-            (click)="refresh.emit()"
-            [disabled]="vm().loading()"
-          >
-            <mat-icon>refresh</mat-icon>Refresh
-          </button>
-        </div>
-      </div>
-      @if (vm().loading()) {
-        <mat-progress-bar
-          mode="indeterminate"
-          aria-label="Loading assessments"
+    @let data = vm();
+    @if (preview(); as test) {
+      <ngx-assessment-preview [test]="test" (close)="preview.set(null)" />
+    } @else {
+      <main class="at__wrap">
+        <ngx-assessment-filters
+          [vm]="data"
+          [notice]="notice()"
+          (create)="create.emit()"
+          (clear)="clear.emit()"
+          (queryChange)="queryChange.emit($event)"
+          (subjectChange)="subjectChange.emit($event)"
+          (levelChange)="levelChange.emit($event)"
+          (sortChange)="sortChange.emit($event)"
         />
-      }
-      @if (vm().error()) {
-        <div
-          class="assessment-catalog__message assessment-catalog__error"
-          role="alert"
-        >
-          <mat-icon>error_outline</mat-icon>
-          <div>
-            <strong>We couldn't complete that request</strong>
-            <p>{{ vm().error() }}</p>
-            <button
-              mat-stroked-button ngxButton surface="outline"
-              (click)="refresh.emit()"
-              [disabled]="vm().loading()"
-            >
-              Reload assessments
-            </button>
+        @if (data.error()) {
+          <div role="alert" class="at__note at__spread">
+            {{ data.error() }}<button class="at__link" (click)="refresh.emit()">Retry</button>
           </div>
-        </div>
-      }
-      @if (vm().tests().length) {
-        <ngx-assessment-test-list-accordion
-          [tests]="vm().pagedTests()"
-          [busy]="vm().loading()"
-          (edit)="edit.emit($event)"
-          (delete)="delete.emit($event)"
-        />
-        @if (vm().filtered().length) {
-          <mat-paginator
-            [length]="vm().filtered().length"
-            [pageIndex]="vm().currentPage()"
-            [pageSize]="10"
-            [hidePageSize]="true"
-            [showFirstLastButtons]="true"
-            (page)="pageChange.emit($event.pageIndex)"
-            aria-label="Assessment list pages"
-          />
         }
-      }
-      @if (vm().loading() && !vm().tests().length) {
-        <div class="assessment-catalog__empty" role="status">
-          <h3>Loading your assessments…</h3>
-          <p>Your library will appear here.</p>
-        </div>
-      }
-      @if (
-        !vm().loading() && !vm().error() && !vm().filtered().length
-      ) {
-        @if (vm().tests().length) {
-          <div class="assessment-catalog__empty" role="status">
-            <mat-icon>search_off</mat-icon>
-            <h3>No matching assessments</h3>
-            <p>
-              Try another search or clear your subject and level
-              filters.
-            </p>
-            <button mat-stroked-button ngxButton surface="outline" (click)="clear.emit()">
-              Clear filters
-            </button>
-          </div>
-        } @else {
-          <ngx-assessment-test-list-empty-state
-            (create)="create.emit()"
-          />
+        @if (data.loading()) {
+          <p role="status">Loading assessments…</p>
         }
-      }
-      <p class="assessment-catalog__policy">
-        <mat-icon>info_outline</mat-icon>Assessments with learner
-        attempts cannot be changed or deleted.
-      </p>
-      </ngx-assessment-panel>
-    </section>
+        @if (data.tests().length) {
+          @let total = data.filtered().length;
+          <section class="catalog__grid" aria-label="Assessment catalog">
+            <div class="at__card">
+              <div class="at__spread catalog__bar">
+                <div class="at__row">
+                  <h2>Assessments</h2>
+                  <span class="at__chip at__muted" role="status"
+                    >{{ total }} {{ total === 1 ? 'test' : 'tests' }}</span
+                  >
+                </div>
+                <button class="at__link" (click)="refresh.emit()" [disabled]="data.loading()">
+                  <mat-icon>refresh</mat-icon>Refresh
+                </button>
+              </div>
+              <div class="catalog__row catalog__head at__kicker" aria-hidden="true">
+                <span>Name</span><span>Level</span><span>Questions</span><span>Updated</span>
+              </div>
+              @for (test of data.pagedTests(); track test._id) {
+                <button
+                  class="catalog__row"
+                  [attr.aria-pressed]="data.selected()?._id === test._id"
+                  (click)="choose(test)"
+                >
+                  <span
+                    ><b>{{ test.name }}</b
+                    ><small
+                      >{{ test.sectionTitle || test.subject }}
+                      @if (test.hasAttempts) {
+                        <strong> · Read only</strong>
+                      }
+                    </small></span
+                  >
+                  <span><em>Level </em>{{ test.level }}</span
+                  ><span>{{ test.testQuestions.length }}<em> questions</em></span>
+                  <span>{{ test.lastUpdated | date: 'MMM d, y' }}</span
+                  ><mat-icon>chevron_right</mat-icon>
+                </button>
+              } @empty {
+                <div class="catalog__bar">
+                  <p>No matching assessments</p>
+                  <button class="at__link" (click)="clear.emit()">Clear filters</button>
+                </div>
+              }
+              @if (total) {
+                @let page = data.currentPage(); @let start = page * data.pageSize;
+                <nav class="at__spread catalog__bar" aria-label="Assessment list pages">
+                  <span
+                    >{{ start + 1 }}–{{ start + data.pagedTests().length }} of
+                    {{ total }} assessments</span
+                  >
+                  <div class="at__row">
+                    <button
+                      class="at__link"
+                      aria-label="Previous page"
+                      [disabled]="!page"
+                      (click)="pageChange.emit(page - 1)"
+                    >
+                      <mat-icon>arrow_back</mat-icon>
+                    </button>
+                    {{ page + 1 }} / {{ data.pageCount() }}
+                    <button
+                      class="at__link"
+                      aria-label="Next page"
+                      [disabled]="page + 1 >= data.pageCount()"
+                      (click)="pageChange.emit(page + 1)"
+                    >
+                      <mat-icon>arrow_forward</mat-icon>
+                    </button>
+                  </div>
+                </nav>
+              }
+            </div>
+            @if (data.selected(); as current) {
+              <ngx-assessment-inspector
+                class="at__card"
+                [test]="current"
+                [busy]="data.loading()"
+                (preview)="preview.set(current)"
+                (edit)="edit.emit(current)"
+                (review)="review.emit(current)"
+                (copy)="copy.emit(current)"
+                (delete)="delete.emit(current)"
+              />
+            }
+          </section>
+        } @else if (!data.loading() && !data.error()) {
+          <ngx-assessment-test-list-empty-state (create)="create.emit()" />
+        }
+      </main>
+    }
   `,
   styles: [
     `
-      :host { display: block; }
-      .assessment-catalog__layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; min-height: 0; }
-      .assessment-catalog__switch { display: none; }
-      @media (max-width: 1000px) {
-        .assessment-catalog__layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.5rem; }
-        .assessment-catalog__switch { display: flex; }
-        .assessment-catalog__switch button[aria-pressed='true'] { background: var(--ngx-color-surface-high); }
-        ngx-assessment-panel { grid-row: 2; grid-column: 1; }
-        .assessment-catalog__hidden { display: none; }
+      .catalog__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 832fr) minmax(365px, 496fr);
+        gap: var(--gap);
       }
-      .assessment-catalog__results-toolbar {
-        display: flex;
+      .catalog__bar {
+        padding: 15px 24px;
+      }
+      nav {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      nav button {
+        width: 40px;
+      }
+      .catalog__row {
+        display: grid;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) 12% 16% 17% 20px;
+        gap: 4px;
+        min-height: 74px;
+        text-align: left;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
+        border-bottom: var(--rule);
+        padding: 9px 24px;
+        font-size: 14px;
+        color: var(--muted);
       }
-      .assessment-catalog__results-toolbar p { margin: 0; font-size: 14px; font-weight: 600; }
-      .assessment-catalog__results-toolbar span { color: var(--ngx-color-muted); font-weight: 400; }
-      .assessment-catalog__empty {
-        text-align: center;
-        padding: 24px 12px;
-        border: 1px dashed var(--ngx-color-border);
-        border-radius: var(--ngx-radius-sm);
+      .catalog__row b {
+        font: var(--ngx-font-label);
+        color: var(--ink);
       }
-      .assessment-catalog__empty h3 { margin: 12px 0; }
-      .assessment-catalog__empty p,
-      .assessment-catalog__policy { color: var(--ngx-color-muted); }
-      .assessment-catalog__message {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 20px;
-        border-radius: 12px;
-        background: var(--ngx-color-surface);
-        color: var(--ngx-color-error);
+      small {
+        display: block;
+        font-size: 13px;
       }
-      .assessment-catalog__message mat-icon { flex-shrink: 0; }
-      .assessment-catalog__message p { overflow-wrap: anywhere; }
-      .assessment-catalog__policy {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
+      strong {
+        color: var(--ngx-color-warning);
+      }
+      .catalog__row em {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+      .catalog__row:hover,
+      .catalog__head,
+      .catalog__row[aria-pressed='true'] {
+        background: var(--soft);
+      }
+      .catalog__row[aria-pressed='true'] {
+        box-shadow: inset 4px 0 var(--link);
+        color: var(--link);
+      }
+      .catalog__row[aria-pressed='true'] b {
+        color: inherit;
+      }
+      .catalog__head.at__kicker {
+        min-height: 44px;
         font-size: 12px;
-        line-height: 20px;
-        margin: 8px 0;
+        color: var(--muted);
       }
-      .assessment-catalog__policy mat-icon { font-size: 18px; flex-shrink: 0; }
-      mat-paginator { border-radius: 12px; }
-      @media (max-width: 600px) {
-      .assessment-catalog__results-toolbar { gap: 4px; }
+      @media (max-width: 1180px) {
+        .catalog__row {
+          padding-inline: 16px;
+          grid-template-columns: minmax(0, 1fr) 56px 84px 96px 20px;
+        }
+      }
+      @media (max-width: 940px) {
+        .catalog__grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .catalog__head {
+          display: none;
+        }
+        .catalog__row {
+          grid-template-columns: auto auto 1fr 20px;
+          font-size: 13px;
+          gap: 10px;
+        }
+        .catalog__row span:first-child {
+          grid-column: 1/-1;
+        }
+        .catalog__row em {
+          position: static;
+          clip-path: none;
+          font-style: normal;
+        }
+        .catalog__bar {
+          padding: 14px;
+        }
       }
     `,
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssessmentCatalogViewComponent {
-  readonly pane = signal<'filters' | 'results'>('results');
   readonly vm = input.required<AssessmentCatalogViewModel>();
+  readonly notice = input('');
   readonly queryChange = output<string>();
-  readonly subjectChange = output<
-    AssessmentTestDto['subject'] | 'ALL'
-  >();
+  readonly subjectChange = output<string>();
   readonly levelChange = output<number | null>();
-  readonly sortChange = output<'updated' | 'name' | 'level'>();
+  readonly sortChange = output<'name' | 'level' | 'updated'>();
   readonly pageChange = output<number>();
   readonly clear = output<void>();
   readonly refresh = output<void>();
   readonly create = output<void>();
-  readonly edit = output<AssessmentTestDto>();
-  readonly delete = output<AssessmentTestDto>();
+  readonly edit = output<AdminAssessment>();
+  readonly review = output<AdminAssessment>();
+  readonly copy = output<AdminAssessment>();
+  readonly delete = output<AdminAssessment>();
+  private readonly inspector = viewChild(AssessmentInspectorComponent, {
+    read: ElementRef<HTMLElement>,
+  });
+  readonly preview = signal<AdminAssessment | null>(null);
+  choose(test: AdminAssessment) {
+    this.vm().selectedId.set(test._id);
+    if (matchMedia('(max-width:940px)').matches) this.inspector()?.nativeElement.focus();
+  }
 }

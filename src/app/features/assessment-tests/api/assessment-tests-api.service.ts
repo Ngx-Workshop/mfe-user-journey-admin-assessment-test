@@ -1,7 +1,7 @@
 import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { AssessmentTestDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
+import type { AdminAssessment } from '../models/assessment-test';
 import { Observable } from 'rxjs';
 import {
   CreateAssessmentTestPayload,
@@ -17,24 +17,20 @@ export class AssessmentTestsApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.assessmentTestsApiBaseUrl;
 
-  list$(): Observable<AssessmentTestDto[]> {
-    return this.http.get<AssessmentTestDto[]>(this.baseUrl);
+  list$(): Observable<AdminAssessment[]> {
+    return this.http.get<AdminAssessment[]>(this.baseUrl);
   }
 
-  get$(id: string): Observable<AssessmentTestDto> {
-    return this.http.get<AssessmentTestDto>(`${this.baseUrl}/${id}`);
+  get$(id: string): Observable<AdminAssessment> {
+    return this.http.get<AdminAssessment>(`${this.baseUrl}/${id}`);
   }
 
-  create$(
-    payload: CreateAssessmentTestPayload
-  ): Observable<AssessmentTestDto> {
-    return this.http.post<AssessmentTestDto>(this.baseUrl, payload);
+  create$(payload: CreateAssessmentTestPayload): Observable<AdminAssessment> {
+    return this.http.post<AdminAssessment>(this.baseUrl, payload);
   }
 
-  update$(
-    payload: UpdateAssessmentTestPayload
-  ): Observable<AssessmentTestDto> {
-    return this.http.patch<AssessmentTestDto>(this.baseUrl, payload);
+  update$(payload: UpdateAssessmentTestPayload): Observable<AdminAssessment> {
+    return this.http.patch<AdminAssessment>(this.baseUrl, payload);
   }
 
   delete$(id: string): Observable<void> {

@@ -12,18 +12,17 @@ export const Routes: Route[] = [
       {
         path: 'tests/new',
         component: AssessmentTestWizardComponent,
-        canDeactivate: [
-          (component: AssessmentTestWizardComponent) =>
-            component.canLeave(),
-        ],
+        canDeactivate: [(component: AssessmentTestWizardComponent) => component.canLeave()],
+      },
+      {
+        path: 'tests/:copyId/copy',
+        component: AssessmentTestWizardComponent,
+        canDeactivate: [(component: AssessmentTestWizardComponent) => component.canLeave()],
       },
       {
         path: 'tests/:id',
         component: AssessmentTestWizardComponent,
-        canDeactivate: [
-          (component: AssessmentTestWizardComponent) =>
-            component.canLeave(),
-        ],
+        canDeactivate: [(component: AssessmentTestWizardComponent) => component.canLeave()],
       },
     ],
   },

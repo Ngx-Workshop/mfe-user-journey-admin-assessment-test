@@ -1,10 +1,4 @@
-import {
-  computed,
-  effect,
-  Signal,
-  signal,
-  untracked,
-} from '@angular/core';
+import { computed, effect, Signal, signal, untracked } from '@angular/core';
 import { map, merge, startWith } from 'rxjs';
 import { FormGroup } from '@angular/forms';
 import {
@@ -46,12 +40,8 @@ export class QuestionWorkspaceViewModel {
       ? snapshot.questions
       : [...form.controls.testQuestions.controls];
   });
-  readonly selectedIndex = computed(() =>
-    this.questions().indexOf(this.selected()!)
-  );
-  readonly completeCount = computed(
-    () => this.questions().filter((q) => q.valid).length
-  );
+  readonly selectedIndex = computed(() => this.questions().indexOf(this.selected()!));
+  readonly completeCount = computed(() => this.questions().filter((q) => q.valid).length);
   readonly matches = computed(() => {
     const term = this.search().trim().toLowerCase();
     return this.questions()
@@ -60,17 +50,13 @@ export class QuestionWorkspaceViewModel {
         ({ question, index }) =>
           (!this.incompleteOnly() || question.invalid) &&
           (!term ||
-            `${index + 1} ${question.controls.question.value}`
-              .toLowerCase()
-              .includes(term))
+            `${index + 1} ${question.controls.question.value}`.toLowerCase().includes(term))
       );
   });
   readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.matches().length / this.pageSize))
   );
-  readonly currentPage = computed(() =>
-    Math.min(this.page(), this.pageCount() - 1)
-  );
+  readonly currentPage = computed(() => Math.min(this.page(), this.pageCount() - 1));
   readonly visible = computed(() =>
     this.matches().slice(
       this.currentPage() * this.pageSize,
@@ -89,10 +75,7 @@ export class QuestionWorkspaceViewModel {
     // resolve a different core instance when the remote is mounted in the shell.
     effect((cleanup) => {
       const form = this.form();
-      const subscription = merge(
-        form.valueChanges,
-        form.statusChanges
-      )
+      const subscription = merge(form.valueChanges, form.statusChanges)
         .pipe(
           startWith(null),
           map(() => ({
@@ -113,21 +96,13 @@ export class QuestionWorkspaceViewModel {
     });
     effect(() => {
       const requested = this.requestedQuestion();
-      if (
-        requested &&
-        this.form().controls.testQuestions.controls.includes(
-          requested
-        )
-      ) {
-        if (untracked(this.selected) !== requested)
-          this.clearFilters();
+      if (requested && this.form().controls.testQuestions.controls.includes(requested)) {
+        if (untracked(this.selected) !== requested) this.clearFilters();
         this.selected.set(requested);
         this.focusHeading();
         this.page.set(
           Math.floor(
-            this.form().controls.testQuestions.controls.indexOf(
-              requested
-            ) / this.pageSize
+            this.form().controls.testQuestions.controls.indexOf(requested) / this.pageSize
           )
         );
       }
@@ -156,18 +131,13 @@ export class QuestionWorkspaceViewModel {
   private reveal(question: Question) {
     this.clearFilters();
     this.page.set(
-      Math.floor(
-        this.form().controls.testQuestions.controls.indexOf(
-          question
-        ) / this.pageSize
-      )
+      Math.floor(this.form().controls.testQuestions.controls.indexOf(question) / this.pageSize)
     );
     this.select(question);
   }
   add() {
     this.forms.addQuestion(this.form());
-    const question =
-      this.form().controls.testQuestions.controls.at(-1)!;
+    const question = this.form().controls.testQuestions.controls.at(-1)!;
     this.reveal(question);
     this.announcement.set('New question added.');
   }
@@ -179,24 +149,27 @@ export class QuestionWorkspaceViewModel {
       ...raw,
       choices: raw.choices.map((value) => ({ value })),
     });
-    this.form().controls.testQuestions.insert(
-      this.selectedIndex() + 1,
-      copy
-    );
+    this.form().controls.testQuestions.insert(this.selectedIndex() + 1, copy);
     this.form().markAsDirty();
     this.reveal(copy);
-    this.announcement.set(
-      'Question duplicated. Edit the copy below.'
-    );
+    this.announcement.set('Question duplicated. Edit the copy below.');
   }
   openMove() {
     this.moveTarget.set(this.selectedIndex() + 1);
     this.moveOpen.set(true);
   }
   moveTo() {
-    if (this.validMove())
-      this.move(this.moveTarget() - 1 - this.selectedIndex());
+    if (this.validMove()) this.move(this.moveTarget() - 1 - this.selectedIndex());
   }
+  reorderVisible(from: number, to: number) {
+    if (this.search() || this.incompleteOnly() || from === to) return;
+    const source = this.visible()[from];
+    const target = this.visible()[to];
+    if (!source || !target) return;
+    this.selected.set(source.question);
+    this.move(target.index - source.index);
+  }
+
   move(offset: number) {
     const array = this.form().controls.testQuestions;
     const index = this.selectedIndex();
@@ -207,9 +180,7 @@ export class QuestionWorkspaceViewModel {
     array.insert(target, question);
     this.form().markAsDirty();
     this.reveal(question);
-    this.announcement.set(
-      `Question moved to position ${target + 1}.`
-    );
+    this.announcement.set(`Question moved to position ${target + 1}.`);
   }
   remove() {
     const array = this.form().controls.testQuestions;
@@ -226,10 +197,7 @@ export class QuestionWorkspaceViewModel {
     const removed = this.removed();
     if (!removed) return;
     const array = this.form().controls.testQuestions;
-    array.insert(
-      Math.min(removed.index, array.length),
-      removed.question
-    );
+    array.insert(Math.min(removed.index, array.length), removed.question);
     this.form().markAsDirty();
     this.reveal(removed.question);
     this.removed.set(null);

@@ -1,18 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { AssessmentTestDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-import {
-  catchError,
-  defer,
-  EMPTY,
-  finalize,
-  Observable,
-  tap,
-} from 'rxjs';
+import type { AdminAssessment } from '../models/assessment-test';
+import { catchError, defer, EMPTY, finalize, Observable, tap } from 'rxjs';
 import { AssessmentTestsApiService } from '../api/assessment-tests-api.service';
 import { apiError } from '../utils/api-error';
 
 interface CatalogState {
-  tests: AssessmentTestDto[];
+  tests: AdminAssessment[];
   loading: boolean;
   error: string | null;
 }
@@ -26,13 +19,11 @@ export class AssessmentCatalogStore {
     loading: false,
     error: null,
   });
-  readonly tests = computed<readonly AssessmentTestDto[]>(
-    () => this.state().tests
-  );
+  readonly tests = computed<readonly AdminAssessment[]>(() => this.state().tests);
   readonly loading = computed(() => this.state().loading);
   readonly error = computed(() => this.state().error);
 
-  reload$(): Observable<AssessmentTestDto[]> {
+  reload$(): Observable<AdminAssessment[]> {
     return defer(() => {
       if (this.loading()) return EMPTY;
       this.patch({ loading: true, error: null });
@@ -40,10 +31,7 @@ export class AssessmentCatalogStore {
         tap((tests) => this.patch({ tests })),
         catchError((error) => {
           this.patch({
-            error: apiError(
-              error,
-              'Could not load assessment tests. Please retry.'
-            ),
+            error: apiError(error, 'Could not load assessment tests. Please retry.'),
           });
           return EMPTY;
         }),
@@ -64,10 +52,7 @@ export class AssessmentCatalogStore {
         ),
         catchError((error) => {
           this.patch({
-            error: apiError(
-              error,
-              'Could not delete this test. Please retry.'
-            ),
+            error: apiError(error, 'Could not delete this test. Please retry.'),
           });
           return EMPTY;
         }),

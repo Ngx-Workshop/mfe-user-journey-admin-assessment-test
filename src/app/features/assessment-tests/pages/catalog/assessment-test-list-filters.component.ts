@@ -1,124 +1,150 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { AssessmentSection } from '../../models/assessment-test';
-import { AssessmentTestDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
-
+import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
 @Component({
-  selector: 'ngx-assessment-test-list-filters',
-  imports: [
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatSelectModule,
-  ],
-  template: `
-    <div
-      class="assessment-filters__filters"
-      role="search"
-      aria-label="Filter assessments"
-    >
-      <mat-form-field
-        appearance="outline"
-        subscriptSizing="dynamic"
-        class="assessment-filters__search"
-      >
-        <mat-label>Find an assessment</mat-label
-        ><mat-icon matPrefix>search</mat-icon>
-        <input
-          matInput
-          placeholder="Name, subject or level"
-          [value]="query()"
-          (input)="queryChange.emit($any($event.target).value)"
-        />
-        @if (query()) {
-          <button
-            mat-icon-button
-            matSuffix
-            aria-label="Clear search"
-            (click)="queryChange.emit('')"
+  selector: 'ngx-assessment-filters',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatIconModule],
+  template: `@let data = vm();
+    <header class="at__spread">
+      <div>
+        <p class="at__kicker">Publisher　 /　 Assessments</p>
+        <h1>Assessment tests</h1>
+      </div>
+      <div class="at__row">
+        @if (notice()) {
+          <span role="status" class="at__chip at__success"
+            ><mat-icon>check_circle</mat-icon>{{ notice() }}</span
           >
-            <mat-icon>close</mat-icon>
-          </button>
         }
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic"
-        ><mat-label>Subject</mat-label>
-        <mat-select panelClass="ngx-design-system-overlay ngx-select-panel"
-          [value]="subjectFilter()"
-          (selectionChange)="subjectFilterChange.emit($event.value)"
-        >
-          <mat-option value="ALL">All subjects</mat-option>
-          @for (subject of subjects(); track subject._id) {
-            <mat-option [value]="subject._id">{{
-              subject.sectionTitle
-            }}</mat-option>
+        <button class="at__primary" (click)="create.emit()">
+          <mat-icon>add</mat-icon>New assessment
+        </button>
+      </div>
+    </header>
+    <div class="catalog__filters" role="search" aria-label="Filter assessments">
+      <label class="at__field"
+        >Find an assessment
+        <span
+          ><mat-icon>search</mat-icon
+          ><input
+            #search
+            class="at__input"
+            type="search"
+            placeholder="Search by name, subject or level"
+            [value]="data.query()"
+            (input)="queryChange.emit(search.value)"
+        /></span>
+      </label>
+      <label class="at__field"
+        >Subject
+        <select class="at__input" #subject (change)="subjectChange.emit(subject.value)">
+          <option value="ALL" [selected]="data.subjectFilter() === 'ALL'">All subjects</option>
+          @for (s of data.subjects(); track s._id) {
+            <option [value]="s._id" [selected]="data.subjectFilter() === s._id">
+              {{ s.sectionTitle }}
+            </option>
           }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic"
-        ><mat-label>Maximum level</mat-label>
-        <mat-select panelClass="ngx-design-system-overlay ngx-select-panel"
-          [value]="levelCap() ?? 'ALL'"
-          (selectionChange)="
-            levelCapChange.emit(
-              $event.value === 'ALL' ? null : $event.value
-            )
-          "
+        </select>
+      </label>
+      <label class="at__field"
+        >Maximum level
+        <select
+          class="at__input"
+          #level
+          (change)="levelChange.emit(level.value ? +level.value : null)"
         >
-          <mat-option value="ALL">Any level</mat-option>
-          @for (level of levels(); track level) {
-            <mat-option [value]="level"
-              >Level {{ level }} or below</mat-option
-            >
+          <option value="" [selected]="data.levelCap() === null">Any level</option>
+          @for (l of data.levels(); track l) {
+            <option [value]="l" [selected]="data.levelCap() === l">Level {{ l }}</option>
           }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic"
-        ><mat-label>Sort by</mat-label>
-        <mat-select panelClass="ngx-design-system-overlay ngx-select-panel"
-          [value]="sort()"
-          (selectionChange)="sortChange.emit($event.value)"
-          ><mat-option value="updated">Recently updated</mat-option
-          ><mat-option value="name">Name A–Z</mat-option
-          ><mat-option value="level"
-            >Highest level</mat-option
-          ></mat-select
-        >
-      </mat-form-field>
-    </div>
-  `,
+        </select>
+      </label>
+      <label class="at__field"
+        >Sort by
+        <select class="at__input" #sort [value]="data.sort()" (change)="changeSort(sort.value)">
+          <option value="updated">Recently updated</option>
+          <option value="name">Name A–Z</option>
+          <option value="level">Highest level</option>
+        </select>
+      </label>
+      <button class="at__link" (click)="clear.emit()">
+        <mat-icon>close</mat-icon>Clear filters
+      </button>
+    </div> `,
   styles: [
     `
-      .assessment-filters__filters { display: grid; gap: 16px; padding: 4px 0 12px; }
-      mat-form-field { width: 100%; min-width: 0; }
+      header {
+        padding: 8px 0 38px;
+      }
+      h1 {
+        margin-top: 10px;
+        font-size: calc(clamp(36px, 4vw, 51px) * var(--heading-scale, 1));
+      }
+      header button {
+        min-height: 52px;
+        min-width: 210px;
+      }
+      .catalog__filters {
+        display: grid;
+        grid-template-columns: 2fr 1fr 0.86fr 1fr auto;
+        align-items: end;
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+      .catalog__filters span {
+        position: relative;
+      }
+      .catalog__filters span mat-icon {
+        position: absolute;
+        top: 15px;
+        left: 14px;
+        color: var(--muted);
+      }
+      input.at__input {
+        padding-left: 44px;
+      }
+      .catalog__filters button {
+        height: 50px;
+        color: var(--muted);
+      }
+      @media (max-width: 1180px) {
+        .catalog__filters {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .catalog__filters label:first-child {
+          grid-column: 1/-1;
+        }
+      }
+      @media (max-width: 940px) {
+        .catalog__filters {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        header {
+          padding-bottom: 22px;
+        }
+        .catalog__filters {
+          gap: 12px;
+        }
+        .catalog__filters select {
+          padding-inline: 7px;
+        }
+      }
     `,
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssessmentTestListFiltersComponent {
-  readonly subjects = input<readonly AssessmentSection[]>([]);
-  readonly levels = input<number[]>([]);
-  readonly query = input('');
-  readonly subjectFilter = input<
-    AssessmentTestDto['subject'] | 'ALL'
-  >('ALL');
-  readonly levelCap = input<number | null>(null);
-  readonly sort = input<'updated' | 'name' | 'level'>('updated');
-
+  readonly vm = input.required<AssessmentCatalogViewModel>();
+  readonly notice = input('');
+  readonly create = output<void>();
+  readonly clear = output<void>();
   readonly queryChange = output<string>();
-  readonly subjectFilterChange = output<
-    AssessmentTestDto['subject'] | 'ALL'
-  >();
-  readonly levelCapChange = output<number | null>();
+  readonly subjectChange = output<string>();
+  readonly levelChange = output<number | null>();
   readonly sortChange = output<'updated' | 'name' | 'level'>();
+  changeSort(sort: string) {
+    if (sort === 'updated' || sort === 'level' || sort === 'name') this.sortChange.emit(sort);
+  }
 }

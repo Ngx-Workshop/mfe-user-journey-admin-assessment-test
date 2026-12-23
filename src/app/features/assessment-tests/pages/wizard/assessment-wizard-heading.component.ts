@@ -1,89 +1,144 @@
-import { NgxInlineStatus } from '@tmdjr/ngx-workshop-design-system';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 @Component({
   selector: 'ngx-assessment-wizard-heading',
-  imports: [NgxInlineStatus],
-  template: ` <header class="assessment-wizard-heading__page-header">
-    <div class="assessment-wizard-heading__titles">
-      <p class="assessment-wizard-heading__eyebrow">
-        Assessment wizard
-      </p>
-      <h1>
-        {{
-          name().trim() ||
-            (mode() === 'create'
-              ? 'Create assessment test'
-              : 'Edit assessment test')
-        }}
-      </h1>
-      <p class="assessment-wizard-heading__lede">
-        {{
-          step() === 0
-            ? 'Set up your assessment, build questions, then review before saving.'
-            : step() === 1
-              ? 'Choose a question from the outline. Your edits stay with you as you move.'
-              : 'Check the order, answers and feedback before saving your assessment.'
-        }}
-      </p>
+  imports: [MatIconModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: ` <header class="at__spread">
+    <div class="at__row">
+      <button class="at__link" (click)="leave.emit()">
+        <mat-icon>arrow_back</mat-icon>Assessments
+      </button>
+      <h1 [title]="name()">{{ name() || 'New assessment' }}</h1>
     </div>
-    <ngx-inline-status [label]="dirty() ? 'Unsaved changes' : mode() === 'edit' ? 'Saved assessment' : 'New assessment'" [tone]="dirty() ? 'warning' : 'neutral'" />
+    <div class="at__row">
+      <span
+        class="at__chip"
+        [class.at__success]="!dirty() && mode() === 'edit'"
+        role="status"
+        >{{
+          dirty()
+            ? 'Unsaved changes'
+            : copy()
+              ? 'Unsaved copy'
+              : mode() === 'edit'
+                ? 'Saved'
+                : 'New assessment'
+        }}</span
+      >
+      <nav aria-label="Assessment steps" class="at__row">
+        @for (label of ['Basics', 'Questions', 'Review']; track label; let i = $index) {
+          <button
+            class="at__link"
+            [attr.aria-current]="i === step() ? 'step' : null"
+            [disabled]="busy()"
+            (click)="changeStep.emit(i)"
+          >
+            <span>
+              @if (i < step()) {
+                <mat-icon class="at__success">check</mat-icon>
+              } @else {
+                {{ i + 1 }}
+              }</span
+            >{{ label }}
+          </button>
+        }
+      </nav>
+    </div>
   </header>`,
   styles: [
     `
       :host {
         display: block;
-        min-width: 0;
+        background: var(--ngx-color-surface);
+        border-bottom: var(--rule);
       }
-      .assessment-wizard-heading__page-header {
-        display: flex;
-        align-items: start;
-        justify-content: space-between;
-        gap: 0.5rem;
+      header {
+        max-width: 1440px;
+        margin: auto;
+        min-height: 80px;
+        padding: 14px var(--pad);
+      }
+      header > div:first-child {
+        flex: 1;
+        min-width: 0;
+        flex-wrap: nowrap;
       }
       h1 {
-        overflow-wrap: anywhere;
-        margin: 0 0 0.25rem;
-        font-size: 1rem;
-        font-weight: 600;
-        letter-spacing: -0.025em;
+        border-left: var(--rule);
+        padding-left: 18px;
+        margin-left: 10px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        font: var(--ngx-font-label);
+        font-size: 16px;
       }
-      .assessment-wizard-heading__eyebrow {
-        margin: 0;
-        text-transform: uppercase;
-        letter-spacing: 0.13em;
-        font-size: 0.7rem;
-        font-weight: 600;
-        color: var(--ngx-color-primary);
+      nav button span {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--soft);
       }
-      .assessment-wizard-heading__lede {
-        color: var(--ngx-color-muted);
-        font-size: 0.9rem;
-        margin: 0;
-        line-height: 1.6;
+      nav button:not([aria-current]) {
+        color: var(--muted);
       }
-      .assessment-wizard-heading__eyebrow { display: none; }
-      @media (max-height: 650px) and (max-width: 1000px) {
-        .assessment-wizard-heading__titles { min-width: 0; }
-        h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        ngx-inline-status { flex-shrink: 0; max-width: 110px; font-size: 0.65rem; }
+      nav button[aria-current] span {
+        background: var(--ngx-color-action);
+        color: var(--ngx-color-on-action);
       }
-      @media (max-width: 850px) {
-        .assessment-wizard-heading__page-header {
-          flex-direction: row;
+      nav button + button:before {
+        content: '';
+        width: 24px;
+        border-top: var(--rule);
+        margin-right: 4px;
+      }
+      .at__chip {
+        color: var(--ngx-color-warning);
+      }
+      .at__chip.at__success {
+        color: var(--positive);
+      }
+      @media (max-width: 1000px) {
+        header > div:first-child {
+          flex-basis: 100%;
         }
-        .assessment-wizard-heading__lede { display: none; }
+        header > div:last-child {
+          flex: 1;
+          justify-content: space-between;
+        }
+      }
+      @media (max-width: 660px) {
+        nav.at__row {
+          order: 2;
+          width: 100%;
+          gap: 4px;
+          justify-content: space-between;
+        }
+        nav button.at__link {
+          font-size: 13px;
+          gap: 4px;
+        }
+        nav button span {
+          width: 23px;
+          height: 23px;
+        }
+        nav button + button:before {
+          display: none;
+        }
       }
     `,
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssessmentWizardHeadingComponent {
-  readonly name = input.required<string>();
-  readonly dirty = input.required<boolean>();
-  readonly mode = input.required<'create' | 'edit'>();
-  readonly step = input.required<number>();
+  readonly name = input('');
+  readonly step = input(0);
+  readonly dirty = input(false);
+  readonly mode = input('create');
+  readonly busy = input(false);
+  readonly copy = input(false);
+  readonly leave = output<void>();
+  readonly changeStep = output<number>();
 }

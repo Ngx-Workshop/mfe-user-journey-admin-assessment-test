@@ -32,12 +32,16 @@ describe('large assessment question workspace', () => {
     const selected = component.vm.selected();
     component.pane.set('outline');
     fixture.detectChanges();
-    const search: HTMLInputElement = fixture.nativeElement.querySelector('ngx-question-outline input');
+    const search: HTMLInputElement = fixture.nativeElement.querySelector(
+      'ngx-question-outline input'
+    );
     search.dispatchEvent(new Event('select', { bubbles: true }));
     fixture.detectChanges();
     expect(component.pane()).toBe('outline');
     expect(component.vm.selected()).toBe(selected);
-    expect(fixture.nativeElement.querySelector('textarea[formControlName="question"]').value).toBe('Prompt 1');
+    expect(
+      fixture.nativeElement.querySelector('textarea[formControlName="question"]').value
+    ).toBe('Prompt 1');
   });
   it('opens the selected editor from the responsive outline without losing a draft', () => {
     const first = component.vm.questions()[0];
@@ -72,9 +76,9 @@ describe('large assessment question workspace', () => {
     expect(
       fixture.nativeElement.querySelectorAll('textarea[formControlName="question"]').length
     ).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('.question-outline__question-link').length).toBe(
-      12
-    );
+    expect(
+      fixture.nativeElement.querySelectorAll('.question-outline__question-link').length
+    ).toBe(12);
     expect(component.vm.pageCount()).toBe(5);
     component.vm.page.set(4);
     fixture.detectChanges();
@@ -180,5 +184,30 @@ describe('large assessment question workspace', () => {
     expect(component.vm.removed()).toBeNull();
     component.vm.remove();
     expect(component.vm.questions().length).toBe(1);
+  });
+
+  it('keeps the key with its radio choice while its text changes', () => {
+    const host: HTMLElement = fixture.nativeElement;
+    host.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click();
+    fixture.detectChanges();
+    const text = host.querySelectorAll<HTMLTextAreaElement>('.fields__choice textarea')[1];
+    text.value = 'Updated answer';
+    text.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(component.vm.selected()?.controls.answer.value).toBe('Updated answer');
+    expect(component.form().dirty).toBeTrue();
+  });
+
+  it('moves the dragged control on a later page with its key and feedback', () => {
+    component.vm.page.set(1);
+    const dragged = component.vm.visible()[2].question;
+    component.vm.reorderVisible(2, 0);
+    expect(component.vm.selected()).toBe(dragged);
+    expect(component.vm.selectedIndex()).toBe(12);
+    expect(dragged.controls.answer.value).toBe('Answer 15');
+    expect(dragged.controls.correctResponse.value).toBe('Correct 15');
+    component.vm.find('Prompt');
+    component.vm.reorderVisible(0, 1);
+    expect(component.vm.selected()).toBe(dragged);
   });
 });

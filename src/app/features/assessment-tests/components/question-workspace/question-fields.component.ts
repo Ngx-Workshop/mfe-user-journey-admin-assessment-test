@@ -1,211 +1,215 @@
-import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
 import {
   ChangeDetectionStrategy,
   Component,
   input,
   output,
+  ChangeDetectorRef,
+  inject,
+  effect,
 } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { Question } from './question-workspace.view-model';
 
 @Component({
   selector: 'ngx-question-fields',
-  imports: [NgxButton,
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatIconModule,
-  ],
-  template: `
-    <div class="question-fields" [formGroup]="question()">
-      <mat-form-field
-        appearance="outline"
-        class="question-fields__full"
-      >
-        <mat-label>Prompt</mat-label>
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, MatIconModule],
+  template: ` @let q = question();@let fields = q.controls;
+    <div [formGroup]="q">
+      <label class="at__field"
+        >Prompt
         <textarea
-          matInput
+          rows="1"
+          class="at__input"
           formControlName="question"
-          rows="2"
           required
+          maxlength="1000"
         ></textarea>
-        @if (question().controls.question.hasError('maxlength')) {
-          <mat-error>Use at most 1000 characters.</mat-error>
+        @if (fields.question.touched && fields.question.invalid) {
+          <small role="alert">Enter a prompt of up to 1,000 characters.</small>
         }
-        @if (question().controls.question.hasError('required')) {
-          <mat-error>Required</mat-error>
-        }
-      </mat-form-field>
-
-      <div formArrayName="choices" class="question-fields__choices">
-        <div class="question-fields__choices-head">
-          <h4>Choices</h4>
-          <button mat-button ngxButton surface="glass" (click)="addChoice.emit()">
-            <mat-icon>add</mat-icon>
-            Add choice
-          </button>
+      </label>
+      <div class="at__spread">
+        <div class="at__row">
+          <b>Choices</b><small class="at__muted">Select the one correct answer.</small>
         </div>
-        @for (
-          c of question().controls.choices.controls;
-          track $index;
-          let ci = $index
-        ) {
-          <mat-form-field
-            appearance="outline"
-            class="question-fields__choice"
-          >
-            <mat-label>Choice {{ ci + 1 }}</mat-label>
-            <input matInput [formControlName]="ci" />
-            <mat-error
-              >Enter a choice (up to 400 characters).</mat-error
-            >
-            @if (question().controls.choices.length > 2) {
-              <button
-                mat-icon-button
-                matSuffix
-                [attr.aria-label]="'Remove choice ' + (ci + 1)"
-                (click)="removeChoice.emit(ci)"
-              >
-                <mat-icon>close</mat-icon>
-              </button>
+        <button class="at__link" (click)="addChoice.emit()">
+          <mat-icon>add</mat-icon>Add choice
+        </button>
+      </div>
+      <div role="radiogroup" aria-label="Correct answer">
+        @let keyChoice = chosen();
+        @for (control of fields.choices.controls; track $index; let i = $index) {
+          @let selected = keyChoice === control;
+          <div class="fields__choice" [class.fields__choice--correct]="selected">
+            <input
+              type="radio"
+              name="answer-key"
+              [attr.aria-label]="'Mark choice ' + (i + 1) + ' correct'"
+              [checked]="selected"
+              [disabled]="!control.value.trim()"
+              (change)="select(control)"
+            />
+            <textarea
+              rows="1"
+              [attr.aria-label]="'Choice ' + (i + 1)"
+              [value]="control.value"
+              (input)="rename(control, text.value)"
+              #text
+              (blur)="control.markAsTouched()"
+              required
+              maxlength="400"
+              placeholder="Enter a choice"
+            ></textarea>
+            @if (selected) {
+              <span class="at__chip at__success"><mat-icon>check</mat-icon>Correct</span>
             }
-          </mat-form-field>
+            <button
+              class="at__link"
+              [disabled]="fields.choices.length <= 2"
+              [attr.aria-label]="'Remove choice ' + (i + 1)"
+              (click)="removeChoice.emit(i)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+          @if (control.touched && control.invalid) {
+            <small role="alert">Enter choice {{ i + 1 }} using up to 400 characters.</small>
+          }
         }
       </div>
-
-      @if (
-        question().touched && question().hasError('duplicateChoices')
-      ) {
-        <p class="question-fields__error" role="alert">
-          Each choice must have a different value.
-        </p>
+      @if (q.hasError('duplicateChoices')) {
+        <small role="alert">Each choice must be different.</small>
       }
-      @if (
-        question().touched && question().hasError('answerChoice')
-      ) {
-        <p class="question-fields__error" role="alert">
-          Select a correct answer from the current choices. A choice
-          may have changed.
-        </p>
+      @if (q.touched && (!chosen() || fields.answer.invalid)) {
+        <small role="alert">Select a correct answer.</small>
       }
-      <div class="question-fields__answers">
-        <mat-form-field
-          appearance="outline"
-          class="question-fields__full"
-        >
-          <mat-label>Correct Answer</mat-label>
-          <mat-select panelClass="ngx-design-system-overlay ngx-select-panel" formControlName="answer" required>
-            @for (
-              opt of question().controls.choices.controls;
-              track $index;
-              let oi = $index
-            ) {
-              <mat-option [value]="opt.value">
-                Choice {{ oi + 1 }} — {{ opt.value }}
-              </mat-option>
+      <b>Feedback</b>
+      <div class="fields__feedback">
+        @for (key of feedback; track key; let first = $first) {
+          <label class="at__field"
+            >{{ first ? 'If correct' : 'If incorrect' }}
+            <textarea
+              class="at__input"
+              rows="3"
+              [formControlName]="key"
+              required
+              maxlength="1000"
+              [placeholder]="
+                first ? 'Explain why the answer is correct' : 'Explain what to try next'
+              "
+            ></textarea>
+            @if (fields[key].invalid && fields[key].touched) {
+              <small role="alert"
+                >Add feedback for {{ first ? 'a correct' : 'an incorrect' }} answer to
+                continue.</small
+              >
             }
-          </mat-select>
-          @if (question().controls.answer.hasError('required')) {
-            <mat-error>Pick an answer</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field
-          appearance="outline"
-          class="question-fields__full"
-        >
-          <mat-label>Correct Response</mat-label>
-          <textarea
-            matInput
-            formControlName="correctResponse"
-            rows="2"
-            required
-          ></textarea>
-          <mat-error
-            >Enter feedback (up to 1000 characters).</mat-error
-          >
-        </mat-form-field>
-
-        <mat-form-field
-          appearance="outline"
-          class="question-fields__full"
-        >
-          <mat-label>Incorrect Response</mat-label>
-          <textarea
-            matInput
-            formControlName="incorrectResponse"
-            rows="2"
-            required
-          ></textarea>
-          <mat-error
-            >Enter feedback (up to 1000 characters).</mat-error
-          >
-        </mat-form-field>
+          </label>
+        }
       </div>
-    </div>
-  `,
+    </div>`,
   styles: [
     `
-      :host {
-        --line: var(--ngx-color-border);
-        --muted: var(--ngx-color-muted);
-        display: block;
-        min-width: 0;
+      [formGroup],
+      :host > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
       }
-      p {
-        margin: 0;
-      }
-      .question-fields__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
-      .question-fields__choices-head { grid-column: 1 / -1; }
-      @media (max-width: 600px) { .question-fields__choices { grid-template-columns: minmax(0, 1fr); } }
-      .question-fields__choices-head {
+      .fields__choice {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
+        gap: 14px;
+        border: var(--rule);
+        border-radius: var(--ngx-radius);
+        padding: 5px 15px;
+        min-height: 54px;
       }
-      mat-form-field {
-        width: 100%;
-        min-width: 0;
+      .fields__choice + .fields__choice {
+        margin-top: 10px;
       }
-      .question-fields {
-        display: grid;
-        gap: 0.5rem;
+      .fields__choice--correct {
+        border-color: var(--positive);
+        background: var(--soft);
       }
-      .question-fields__choices-head {
-        margin: 0.25rem 0 0.75rem;
-      }
-      .question-fields__choices-head h4 {
+      input[type='radio'] {
+        accent-color: var(--link);
+        width: 22px;
+        height: 22px;
+        cursor: pointer;
         margin: 0;
+        flex: none;
       }
-      .question-fields__answers {
+      .fields__choice textarea {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        resize: vertical;
+        field-sizing: content;
+        border: 0;
+      }
+      .fields__feedback {
         display: grid;
-        gap: 0.5rem;
-        border-top: 1px solid var(--line);
-        padding-top: 1rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 20px;
       }
-      .question-fields__error {
-        color: var(--ngx-color-error);
-        font-size: 0.85rem;
-        margin: 0 0 0.5rem;
+      small {
+        font-size: 14px;
       }
-      button:focus-visible {
-        outline: 2px solid var(--ngx-color-primary);
-        outline-offset: 2px;
+      @media (max-width: 700px) {
+        .fields__feedback {
+          grid-template-columns: 1fr;
+        }
+        .fields__choice {
+          gap: 8px;
+          padding-inline: 8px;
+        }
+        .fields__choice .at__chip {
+          font-size: 11px;
+          padding: 3px;
+        }
+        .at__chip mat-icon {
+          display: none;
+        }
       }
     `,
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuestionFieldsComponent {
+  private readonly cd = inject(ChangeDetectorRef);
+  constructor() {
+    effect((cleanup) => {
+      const sub = this.question().events.subscribe(() => this.cd.markForCheck());
+      cleanup(() => sub.unsubscribe());
+    });
+  }
+  readonly feedback = ['correctResponse', 'incorrectResponse'] as const;
   readonly question = input.required<Question>();
   readonly addChoice = output<void>();
   readonly removeChoice = output<number>();
+  chosen() {
+    const { answer, choices } = this.question().controls;
+    const value = answer.value.trim();
+    const matches = choices.controls.filter((c) => c.value.trim() === value);
+    return value && matches.length === 1 ? matches[0] : undefined;
+  }
+  select(control: FormControl<string>) {
+    const { answer } = this.question().controls;
+    answer.markAsDirty();
+    answer.setValue(control.value);
+    answer.markAsTouched();
+  }
+  rename(control: FormControl<string>, value: string) {
+    const selected = this.chosen() === control;
+    control.markAsDirty();
+    control.setValue(value);
+    if (this.question().hasError('duplicateChoices')) {
+      this.question().controls.answer.setValue('');
+    } else if (selected) this.select(control);
+  }
 }

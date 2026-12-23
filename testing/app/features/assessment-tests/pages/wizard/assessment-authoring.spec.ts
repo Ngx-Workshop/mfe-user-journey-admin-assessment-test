@@ -41,7 +41,10 @@ describe('assessment authoring failures and navigation', () => {
     params = new BehaviorSubject(convertToParamMap({}));
     TestBed.configureTestingModule({
       providers: [
-        { provide: DocumentSectionsApiService, useValue: { list$: () => of([{ _id: 'ANGULAR', sectionTitle: 'Angular' }]) } },
+        {
+          provide: DocumentSectionsApiService,
+          useValue: { list$: () => of([{ _id: 'ANGULAR', sectionTitle: 'Angular' }]) },
+        },
         { provide: AssessmentTestsApiService, useValue: api },
         { provide: Router, useValue: router },
         { provide: MatSnackBar, useValue: snack },
@@ -83,14 +86,18 @@ describe('assessment authoring failures and navigation', () => {
     const subject = '670000000000000000000001';
     params.next(convertToParamMap({ id: '123' }));
     api.get$.and.returnValue(of({ ...test, subject, sectionTitle: 'Old Rust title' } as any));
-    spyOn(TestBed.inject(DocumentSectionsApiService), 'list$').and.returnValue(of([{ _id: subject, sectionTitle: 'Rust language' }]));
+    spyOn(TestBed.inject(DocumentSectionsApiService), 'list$').and.returnValue(
+      of([{ _id: subject, sectionTitle: 'Rust language' }])
+    );
     const fixture = TestBed.createComponent(AssessmentTestWizardComponent);
     fixture.detectChanges();
     expect(fixture.componentInstance.form.controls.subject.value).toBe(subject);
     expect(fixture.componentInstance.form.controls.sectionTitle.value).toBe('Rust language');
     api.update$.and.returnValue(of({ ...test, subject, sectionTitle: 'Rust language' } as any));
     fixture.componentInstance.submit();
-    expect(api.update$.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ subject, sectionTitle: 'Rust language', _id: '123', __v: 2 }));
+    expect(api.update$.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ subject, sectionTitle: 'Rust language', _id: '123', __v: 2 })
+    );
   });
   it('validates skipped steps before entering review', () => {
     const component = TestBed.runInInjectionContext(() => new AssessmentTestWizardComponent());
@@ -203,7 +210,9 @@ describe('assessment authoring failures and navigation', () => {
     input.value = 'Rendered assessment';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Rendered assessment');
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain(
+      'Rendered assessment'
+    );
     expect(
       fixture.nativeElement.querySelector('ngx-assessment-wizard-heading').textContent
     ).toContain('Unsaved changes');
@@ -244,7 +253,9 @@ describe('assessment authoring failures and navigation', () => {
     expect(fixture.nativeElement.textContent).toContain('Prompt 11');
     const edit: HTMLButtonElement = [
       ...fixture.nativeElement.querySelectorAll('ngx-assessment-review button'),
-    ].find((element: any) => element.textContent.includes('Edit question 11')) as HTMLButtonElement;
+    ].find((element: any) =>
+      element.textContent.includes('Edit question 11')
+    ) as HTMLButtonElement;
     edit.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.vm.step()).toBe(1);
@@ -252,5 +263,80 @@ describe('assessment authoring failures and navigation', () => {
       'textarea[formControlName="question"]'
     );
     expect(prompt.value).toBe('Prompt 11');
+  });
+
+  it('blocks a used definition on direct navigation and copies it without identity or attempts', () => {
+    api.get$.and.returnValue(of({ ...test, hasAttempts: true }));
+    params.next(convertToParamMap({ id: test._id }));
+    const c = TestBed.runInInjectionContext(() => new AssessmentTestWizardComponent());
+    expect(c.locked()).toBeTrue();
+    c.submit();
+    expect(api.update$).not.toHaveBeenCalled();
+    params.next(convertToParamMap({ copyId: test._id }));
+    expect(c.locked()).toBeFalse();
+    expect(c.mode()).toBe('create');
+    api.create$.and.returnValue(of({ ...test, _id: 'new' }));
+    c.submit();
+    const sent = api.create$.calls.mostRecent().args[0];
+    expect(sent.name).toContain('Copy');
+    expect(sent.testQuestions).toEqual(test.testQuestions);
+    expect(Object.keys(sent).sort()).toEqual([
+      'level',
+      'name',
+      'sectionTitle',
+      'subject',
+      'testQuestions',
+    ]);
+    expect(api.update$).not.toHaveBeenCalled();
+  });
+  it('previews feedback on a draft without saving or mutating the answer key', () => {
+    params.next(convertToParamMap({ id: test._id }));
+    const fixture = TestBed.createComponent(AssessmentTestWizardComponent);
+    const c = fixture.componentInstance;
+    c.vm.setStep(2);
+    c.startPreview();
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const choices = host.querySelectorAll<HTMLButtonElement>('.preview__choice');
+    choices[1].click();
+    fixture.detectChanges();
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Incorrect. No');
+    choices[0].click();
+    fixture.detectChanges();
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Correct. Yes');
+    expect(c.form.pristine).toBeTrue();
+    expect(api.update$).not.toHaveBeenCalled();
+    expect(api.create$).not.toHaveBeenCalled();
+  });
+
+  it('opens the requested catalog step as soon as the definition arrives', () => {
+    const route = TestBed.inject(ActivatedRoute);
+    Object.assign(route, { snapshot: { queryParamMap: convertToParamMap({ step: '1' }) } });
+    params.next(convertToParamMap({ id: test._id }));
+    const c = TestBed.runInInjectionContext(() => new AssessmentTestWizardComponent());
+    expect(c.vm.step()).toBe(1);
+  });
+  it('retains the unsaved draft when a learner starts during editing', () => {
+    params.next(convertToParamMap({ id: test._id }));
+    const c = TestBed.runInInjectionContext(() => new AssessmentTestWizardComponent());
+    c.form.controls.name.setValue('Variant');
+    api.update$.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'This test has learner attempts' },
+          })
+      )
+    );
+    c.submit();
+    expect(c.error()).toContain('learner attempts');
+    c.convertToCopy();
+    expect(c.form.dirty).toBeTrue();
+    expect(c.form.controls.name.value).toBe('Variant · Copy');
+    api.create$.and.returnValue(of({ ...test, _id: 'other' }));
+    c.submit();
+    expect(api.create$).toHaveBeenCalledTimes(1);
+    expect(api.update$).toHaveBeenCalledTimes(1);
   });
 });

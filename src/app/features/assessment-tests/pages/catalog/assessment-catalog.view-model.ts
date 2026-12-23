@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { AssessmentTestDto } from '@tmdjr/service-nestjs-assessment-test-contracts';
+import type { AdminAssessment } from '../../models/assessment-test';
 import { AssessmentCatalogStore } from '../../state/assessment-catalog.store';
 
 /** Local filters and derived rows; each mounted catalog gets its own view model. */
@@ -26,9 +26,7 @@ export class AssessmentCatalogViewModel {
     ].sort((a, b) => a.sectionTitle.localeCompare(b.sectionTitle))
   );
   readonly query = signal('');
-  readonly subjectFilter = signal<
-    AssessmentTestDto['subject'] | 'ALL'
-  >('ALL');
+  readonly subjectFilter = signal<AdminAssessment['subject'] | 'ALL'>('ALL');
   readonly levelCap = signal<number | null>(null);
   readonly sort = signal<'updated' | 'name' | 'level'>('updated');
   readonly filtered = computed(() => {
@@ -48,11 +46,7 @@ export class AssessmentCatalogViewModel {
 
     if (q) {
       rows = rows.filter((t) => {
-        const haystack = [
-          t.name,
-          t.sectionTitle || t.subject,
-          String(t.level),
-        ].join(' ');
+        const haystack = [t.name, t.sectionTitle || t.subject, String(t.level)].join(' ');
         return haystack.toLowerCase().includes(q);
       });
     }
@@ -60,29 +54,27 @@ export class AssessmentCatalogViewModel {
     return this.sortRows(rows);
   });
 
+  readonly pageSize = 7;
+  readonly selectedId = signal<string | null>(null);
+  readonly selected = computed<AdminAssessment | undefined>(
+    () => this.pagedTests().find((t) => t._id === this.selectedId()) ?? this.pagedTests()[0]
+  );
+  readonly pageCount = computed(() => Math.ceil(this.filtered().length / this.pageSize));
   readonly pageIndex = signal(0);
   readonly currentPage = computed(() =>
-    Math.min(
-      this.pageIndex(),
-      Math.max(0, Math.ceil(this.filtered().length / 10) - 1)
-    )
+    Math.min(this.pageIndex(), Math.max(0, this.pageCount() - 1))
   );
   readonly pagedTests = computed(() =>
     this.filtered().slice(
-      this.currentPage() * 10,
-      this.currentPage() * 10 + 10
+      this.currentPage() * this.pageSize,
+      this.currentPage() * this.pageSize + this.pageSize
     )
   );
   readonly levels = computed(() =>
-    [...new Set(this.tests().map((test) => test.level))].sort(
-      (a, b) => a - b
-    )
+    [...new Set(this.tests().map((test) => test.level))].sort((a, b) => a - b)
   );
   readonly hasFilters = computed(
-    () =>
-      !!this.query().trim() ||
-      this.subjectFilter() !== 'ALL' ||
-      this.levelCap() !== null
+    () => !!this.query().trim() || this.subjectFilter() !== 'ALL' || this.levelCap() !== null
   );
 
   onLevelCapChange(value: number | null) {
@@ -104,9 +96,7 @@ export class AssessmentCatalogViewModel {
     this.sort.set('updated');
   }
 
-  private sortRows(
-    rows: readonly AssessmentTestDto[]
-  ): AssessmentTestDto[] {
+  private sortRows(rows: readonly AdminAssessment[]): AdminAssessment[] {
     const order = this.sort();
 
     if (order === 'name') {
@@ -118,9 +108,7 @@ export class AssessmentCatalogViewModel {
     }
 
     return [...rows].sort(
-      (a, b) =>
-        new Date(b.lastUpdated).getTime() -
-        new Date(a.lastUpdated).getTime()
+      (a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime()
     );
   }
 }
