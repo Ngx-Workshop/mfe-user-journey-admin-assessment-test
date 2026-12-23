@@ -164,6 +164,10 @@ import { RouterOutlet } from '@angular/router';
           border: 1px solid var(--ngx-color-outline);
           border-radius: var(--ngx-radius);
         }
+        .at__input::placeholder {
+          color: var(--muted);
+          opacity: 1;
+        }
         textarea.at__input {
           resize: vertical;
           field-sizing: content;

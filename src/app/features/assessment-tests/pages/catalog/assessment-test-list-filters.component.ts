@@ -74,6 +74,24 @@ import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
     </div> `,
   styles: [
     `
+      select.at__input {
+        appearance: none;
+        padding-right: 40px;
+        background-image:
+          linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-size: 6px 6px;
+        background-position:
+          right 22px center,
+          right 16px center;
+        background-repeat: no-repeat;
+      }
+      @media (forced-colors: active) {
+        select.at__input {
+          appearance: auto;
+          background-image: none;
+        }
+      }
       header {
         padding: 8px 0 38px;
       }
@@ -87,9 +105,9 @@ import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
       }
       .catalog__filters {
         display: grid;
-        grid-template-columns: 2fr 1fr 0.86fr 1fr auto;
+        grid-template-columns: 454fr 230fr 185fr 233fr minmax(124px, 170fr);
         align-items: end;
-        gap: 18px;
+        gap: 20px;
         margin-bottom: 24px;
       }
       .catalog__filters span {
@@ -118,7 +136,7 @@ import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
       }
       @media (max-width: 940px) {
         .catalog__filters {
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       @media (max-width: 640px) {
@@ -129,7 +147,8 @@ import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
           gap: 12px;
         }
         .catalog__filters select {
-          padding-inline: 7px;
+          padding-left: 7px;
+          padding-right: 32px;
         }
       }
     `,

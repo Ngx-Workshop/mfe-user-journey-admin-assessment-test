@@ -103,6 +103,10 @@ import { AdminAssessment } from '../../models/assessment-test';
         align-items: center;
         padding: 10px 0;
       }
+      summary .at__kicker,
+      summary mat-icon {
+        color: var(--muted);
+      }
       summary::-webkit-details-marker {
         display: none;
       }
@@ -121,6 +125,9 @@ import { AdminAssessment } from '../../models/assessment-test';
         flex-wrap: wrap;
         gap: 12px;
         margin-top: auto;
+      }
+      footer .at__note {
+        flex-basis: 100%;
       }
       footer button {
         flex: 1 1 155px;

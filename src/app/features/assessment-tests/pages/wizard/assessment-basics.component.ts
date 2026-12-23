@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 declare const __webpack_public_path__: string;
 const assets = typeof __webpack_public_path__ === 'undefined' ? '' : __webpack_public_path__;
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { AssessmentSection } from '../../models/assessment-test';
@@ -18,6 +19,7 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
     MatButtonModule,
 
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
   ],
@@ -36,7 +38,11 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
         }}
       </p>
       <form [formGroup]="form()" class="assessment-basics__grid">
-        <mat-form-field appearance="outline" class="assessment-basics__full">
+        <mat-form-field
+          subscriptSizing="dynamic"
+          appearance="outline"
+          class="assessment-basics__full"
+        >
           <mat-label>Assessment name</mat-label>
           <input matInput formControlName="name" required />
           @if (form().controls.name.hasError('required')) {
@@ -48,6 +54,7 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
         </mat-form-field>
 
         <mat-form-field
+          subscriptSizing="dynamic"
           appearance="outline"
           [attr.inert]="loading() ? '' : null"
           [attr.aria-busy]="loading()"
@@ -76,7 +83,7 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
           }
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
           <mat-label>Level</mat-label>
           <input matInput type="number" min="1" formControlName="level" required />
           @if (form().controls.level.invalid) {
@@ -105,8 +112,12 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
         </p>
       }
       <p class="at__note">
-        Level 1 is the starting point. Completing an assessment unlocks the next level in that
-        subject.
+        <mat-icon>info</mat-icon>
+        <span
+          >Level 1 is the starting point{{
+            values.sectionTitle.value ? ' for ' + values.sectionTitle.value : ''
+          }}. Learners can choose from the assessments available at their level.</span
+        >
       </p>
       <div>
         <b>{{ copy() ? 'What gets copied' : 'When editing closes' }}</b>
@@ -163,7 +174,7 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
       aside {
         display: flex;
         flex-direction: column;
-        gap: 22px;
+        gap: 18px;
         padding: clamp(18px, 3vw, 44px);
       }
       aside {
@@ -175,10 +186,20 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
       h3 {
         font-size: calc(34px * var(--heading-scale, 1));
       }
+      .at__note {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .at__note mat-icon,
+      aside .at__chip:first-child {
+        color: var(--link);
+      }
       .assessment-basics__grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 14px 24px;
+        grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+        gap: 26px 24px;
+        margin-block: 10px;
       }
       .assessment-basics__full {
         grid-column: 1/-1;

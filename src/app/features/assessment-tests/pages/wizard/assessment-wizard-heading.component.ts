@@ -82,6 +82,9 @@ import { MatIconModule } from '@angular/material/icon';
         border-radius: 50%;
         background: var(--soft);
       }
+      :host-context([data-ngx-theme^='rewind']) nav button span {
+        border-radius: var(--ngx-radius);
+      }
       nav button:not([aria-current]) {
         color: var(--muted);
       }

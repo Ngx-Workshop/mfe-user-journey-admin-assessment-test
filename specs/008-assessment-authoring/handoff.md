@@ -21,3 +21,11 @@ the current published DTO dependency until the next manual contract release.
 The existing gateway routes suffice. Copy is a POST without source metadata.
 If a save is rejected after a learner starts, the user can keep their draft
 and save a separate copy. Preview is isolated from learner persistence.
+
+## Beta UI review · 2026-12-22
+
+Keep service identifiers and attempt locks unchanged. Adjust the catalog, question list, step indicators, level hint and choice controls using theme tokens. Give both feedback fields a common minimum height.
+
+The production build and layout check passed. Tests ran with Angular AOT and Jasmine in JSDOM because local browser serving was unavailable. All 50 Jasmine checks passed, including subject label handling and read-only actions. The first live assessment had attempts, so its actions intentionally differ from the editable sample.
+
+The shared header owns the 72px navigation bar and active menu. The admin shell resets scroll between authoring paths. Service contracts are unchanged.

@@ -78,7 +78,7 @@ import { AssessmentPreviewComponent } from '../../components/assessment-preview.
                   <span
                     ><b>{{ test.name }}</b
                     ><small
-                      >{{ test.sectionTitle || test.subject }}
+                      >{{ data.subjectLabel(test) }}
                       @if (test.hasAttempts) {
                         <strong> · Read only</strong>
                       }
@@ -153,6 +153,16 @@ import { AssessmentPreviewComponent } from '../../components/assessment-preview.
       .catalog__bar {
         padding: 15px 24px;
       }
+      .catalog__bar h2 {
+        font-size: calc(30px * var(--heading-scale, 1));
+      }
+      .catalog__bar .at__link {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .catalog__row small {
+        color: var(--muted);
+      }
       nav {
         font-size: 14px;
         color: var(--muted);
@@ -163,9 +173,9 @@ import { AssessmentPreviewComponent } from '../../components/assessment-preview.
       .catalog__row {
         display: grid;
         width: 100%;
-        grid-template-columns: minmax(0, 1fr) 12% 16% 17% 20px;
+        grid-template-columns: minmax(0, 1fr) 11.5% 14.5% 16% 20px;
         gap: 4px;
-        min-height: 74px;
+        min-height: 75px;
         text-align: left;
         align-items: center;
         border-bottom: var(--rule);
@@ -174,7 +184,7 @@ import { AssessmentPreviewComponent } from '../../components/assessment-preview.
         color: var(--muted);
       }
       .catalog__row b {
-        font: var(--ngx-font-label);
+        font: 600 15px/1.35 var(--ngx-font-body);
         color: var(--ink);
       }
       small {

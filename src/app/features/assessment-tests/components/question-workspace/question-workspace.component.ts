@@ -61,7 +61,11 @@ import { QuestionFieldsComponent } from './question-fields.component';
       </aside>
       <div class="at__card" [class.question-workspace__hidden]="pane() !== 'editor'">
         <section class="question-workspace__question-editor">
-          <div class="question-workspace__status-message" role="status">
+          <div
+            class="question-workspace__status-message"
+            role="status"
+            [hidden]="!vm.announcement() && !vm.removed()"
+          >
             {{ vm.announcement() }}
             @if (vm.removed()) {
               <button mat-button ngxButton surface="glass" (click)="vm.undo()">
@@ -75,9 +79,12 @@ import { QuestionFieldsComponent } from './question-fields.component';
                 <h2 #editorHeading tabindex="-1">
                   Question {{ vm.selectedIndex() + 1 }} of {{ vm.questions().length }}
                 </h2>
-                <span class="at__chip" [class.at__success]="q.valid">{{
-                  q.valid ? 'Ready' : 'Incomplete'
-                }}</span>
+                <span class="at__chip" [class.at__success]="q.valid">
+                  @if (q.valid) {
+                    <mat-icon>check_circle</mat-icon>
+                  }
+                  {{ q.valid ? 'Ready' : 'Incomplete' }}</span
+                >
               </div>
               <ngx-question-actions
                 [selectedIndex]="vm.selectedIndex()"

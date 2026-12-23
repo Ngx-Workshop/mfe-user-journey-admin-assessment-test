@@ -12,6 +12,12 @@ export class AssessmentCatalogViewModel {
     this.loading = store.loading;
     this.error = store.error;
   }
+  subjectLabel(test: AdminAssessment): string {
+    const name = test.sectionTitle || test.subject || '';
+    if (/^rxjs$/i.test(name)) return 'RxJS';
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
   readonly subjects = computed(() =>
     [
       ...new Map(
@@ -19,7 +25,7 @@ export class AssessmentCatalogViewModel {
           test.subject,
           {
             _id: test.subject,
-            sectionTitle: test.sectionTitle || test.subject,
+            sectionTitle: this.subjectLabel(test),
           },
         ])
       ).values(),

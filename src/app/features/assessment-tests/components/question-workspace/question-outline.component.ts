@@ -119,6 +119,9 @@ import { Question, QuestionWorkspaceViewModel } from './question-workspace.view-
         padding: 20px;
         border-bottom: var(--rule);
       }
+      h2 {
+        font-size: calc(30px * var(--heading-scale, 1));
+      }
       progress {
         width: 100%;
         height: 10px;
@@ -163,6 +166,7 @@ import { Question, QuestionWorkspaceViewModel } from './question-workspace.view-
         text-align: left;
         font: var(--ngx-font-label);
         font-size: 14px;
+        min-height: 72px;
         margin-bottom: 6px;
       }
       .question-outline__question-link[aria-current='true'] {

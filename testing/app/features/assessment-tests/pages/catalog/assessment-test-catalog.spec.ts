@@ -42,6 +42,13 @@ describe('assessment catalog', () => {
       ],
     })
   );
+  it('capitalizes catalog labels while leaving the service subject key intact', () => {
+    const component = TestBed.runInInjectionContext(() => new AssessmentTestListComponent());
+    const row = { ...rows[1], sectionTitle: 'angular' };
+    expect(component.vm.subjectLabel(row)).toBe('Angular');
+    expect(component.vm.subjectLabel(rows[0])).toBe('RxJS');
+    expect(row.subject).toBe('ANGULAR');
+  });
   it('bounds rows and clamps the final page after refreshed data shrinks', () => {
     const component = TestBed.runInInjectionContext(() => new AssessmentTestListComponent());
     expect(component.vm.pagedTests().length).toBe(7);

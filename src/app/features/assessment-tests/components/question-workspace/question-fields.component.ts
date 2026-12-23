@@ -135,12 +135,23 @@ import { Question } from './question-workspace.view-model';
         background: var(--soft);
       }
       input[type='radio'] {
-        accent-color: var(--link);
+        appearance: none;
+        border-radius: 50%;
+        border: 2px solid var(--ngx-color-outline);
         width: 22px;
         height: 22px;
         cursor: pointer;
         margin: 0;
         flex: none;
+      }
+      input[type='radio']:checked {
+        border-color: var(--positive);
+        background: radial-gradient(circle, var(--positive) 0 6px, transparent 7px);
+      }
+      @media (forced-colors: active) {
+        input[type='radio'] {
+          appearance: auto;
+        }
       }
       .fields__choice textarea {
         flex: 1;
@@ -152,10 +163,13 @@ import { Question } from './question-workspace.view-model';
         field-sizing: content;
         border: 0;
       }
+      .fields__feedback textarea {
+        min-height: 100px;
+      }
       .fields__feedback {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
+        align-items: stretch;
         gap: 20px;
       }
       small {
