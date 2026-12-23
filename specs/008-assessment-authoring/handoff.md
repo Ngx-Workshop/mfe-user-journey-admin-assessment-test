@@ -29,3 +29,5 @@ Keep service identifiers and attempt locks unchanged. Adjust the catalog, questi
 The production build and layout check passed. Tests ran with Angular AOT and Jasmine in JSDOM because local browser serving was unavailable. All 50 Jasmine checks passed, including subject label handling and read-only actions. The first live assessment had attempts, so its actions intentionally differ from the editable sample.
 
 The shared header owns the 72px navigation bar and active menu. The admin shell resets scroll between authoring paths. Service contracts are unchanged.
+
+At 390px in Rewind, the default “Recently updated” label overlapped the arrow. Allow extra room for sorting and stack the controls on narrower phones.

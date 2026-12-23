@@ -144,11 +144,17 @@ import { AssessmentCatalogViewModel } from './assessment-catalog.view-model';
           padding-bottom: 22px;
         }
         .catalog__filters {
+          grid-template-columns: minmax(0, 1fr) minmax(142px, 40%);
           gap: 12px;
         }
         .catalog__filters select {
           padding-left: 7px;
-          padding-right: 32px;
+          padding-right: 36px;
+        }
+      }
+      @media (max-width: 383px) {
+        .catalog__filters {
+          grid-template-columns: minmax(0, 1fr);
         }
       }
     `,
