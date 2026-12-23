@@ -309,6 +309,28 @@ describe('assessment authoring failures and navigation', () => {
     expect(api.create$).not.toHaveBeenCalled();
   });
 
+  it('shows a single verdict when the author already included it in the feedback', () => {
+    const question = {
+      ...test.testQuestions[0],
+      correctResponse: 'Correct. A is first.',
+      incorrectResponse: 'Incorrect! Try A.',
+    };
+    api.get$.and.returnValue(of({ ...test, testQuestions: [question] }));
+    params.next(convertToParamMap({ id: test._id }));
+    const fixture = TestBed.createComponent(AssessmentTestWizardComponent);
+    fixture.componentInstance.vm.setStep(2);
+    fixture.componentInstance.startPreview();
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const choices = host.querySelectorAll<HTMLButtonElement>('.preview__choice');
+    choices[0].click();
+    fixture.detectChanges();
+    expect(host.querySelector('[role=status]')?.textContent?.trim()).toBe('Correct. A is first.');
+    choices[1].click();
+    fixture.detectChanges();
+    expect(host.querySelector('[role=status]')?.textContent?.trim()).toBe('Incorrect. Try A.');
+  });
+
   it('opens the requested catalog step as soon as the definition arrives', () => {
     const route = TestBed.inject(ActivatedRoute);
     Object.assign(route, { snapshot: { queryParamMap: convertToParamMap({ step: '1' }) } });

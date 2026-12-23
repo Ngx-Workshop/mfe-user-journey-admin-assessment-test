@@ -59,7 +59,7 @@ import type { AssessmentTestPayload } from '../models/assessment-test';
           [class.at__success]="correct()"
         >
           <b>{{ correct() ? 'Correct.' : 'Incorrect.' }}</b>
-          {{ correct() ? q.correctResponse : q.incorrectResponse }}
+          {{ explanation() }}
         </div>
       }
       <footer class="at__spread at__footer">
@@ -142,6 +142,14 @@ export class AssessmentPreviewComponent {
   readonly choice = signal<string | null>(null);
   readonly question = computed(() => this.test().testQuestions[this.index()]);
   readonly correct = computed(() => this.question().answer === this.choice());
+  readonly explanation = computed(() => {
+    const q = this.question();
+    // Some existing assessments already include the verdict in their feedback.
+    return this.correct()
+      ? (q.correctResponse ?? '').replace(/^\s*correct[.!:](?:\s+|$)/i, '')
+      : (q.incorrectResponse ?? '').replace(/^\s*incorrect[.!:](?:\s+|$)/i, '');
+  });
+
   move(delta: number) {
     this.choice.set(null);
     this.index.update((i) => i + delta);
