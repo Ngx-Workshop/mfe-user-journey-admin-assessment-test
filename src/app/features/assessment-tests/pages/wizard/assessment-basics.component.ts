@@ -5,10 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 declare const __webpack_public_path__: string;
 const assets = typeof __webpack_public_path__ === 'undefined' ? '' : __webpack_public_path__;
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { AssessmentSection } from '../../models/assessment-test';
+import { AssessmentSection, NEW_SUBJECT } from '../../models/assessment-test';
 import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
 
 @Component({
@@ -19,7 +18,6 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
     MatButtonModule,
 
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatSelectModule,
   ],
@@ -34,7 +32,7 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
         {{
           copy()
             ? 'Give the copy a new name. The original and its attempts stay intact.'
-            : 'Choose where learners will find this assessment. All fields are required.'
+            : 'Choose a subject, or select New subject for an entry assessment.'
         }}
       </p>
       <form [formGroup]="form()" class="assessment-basics__grid">
@@ -66,12 +64,15 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
             required
             (selectionChange)="selectSubject($event.value)"
           >
+            @if (values.isEntryAssessment.value && !pendingSubject()) {
+              <mat-option [value]="newSubject">New subject</mat-option>
+            }
             @if (hasUnavailableSubject()) {
               <mat-option [value]="form().controls.subject.value"
                 >{{
                   form().controls.sectionTitle.value || form().controls.subject.value
                 }}
-                (existing subject)</mat-option
+                {{ pendingSubject() ? '' : '(existing subject)' }}</mat-option
               >
             }
             @for (s of subjects(); track s._id) {
@@ -85,11 +86,21 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
 
         <mat-form-field subscriptSizing="dynamic" appearance="outline">
           <mat-label>Level</mat-label>
-          <input matInput type="number" min="1" formControlName="level" required />
+          <input matInput type="number" min="1" [readonly]="values.isEntryAssessment.value" formControlName="level" required />
           @if (form().controls.level.invalid) {
             <mat-error>Enter a whole number of at least 1</mat-error>
           }
         </mat-form-field>
+        <label class="at__note assessment-basics__full">
+          <input type="checkbox" formControlName="isEntryAssessment" (change)="changeEntry()" />
+          <span><b>Entry assessment</b><br />
+            @if (values.subject.value === newSubject) {
+              After saving, link this test in Document Editor → New section.
+            } @else {
+              Link this test to a section so learners take it before Level 1.
+            }
+          </span>
+        </label>
       </form>
       @if (loading()) {
         <p role="status">Loading subjects…</p>
@@ -108,17 +119,9 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
         </p>
       } @else if (!subjects().length) {
         <p role="status">
-          No sections are available. Create a section in the document editor first.
+          No sections are available. Check Entry assessment and select New subject to get started.
         </p>
       }
-      <p class="at__note">
-        <mat-icon>info</mat-icon>
-        <span
-          >Level 1 is the starting point{{
-            values.sectionTitle.value ? ' for ' + values.sectionTitle.value : ''
-          }}. Learners can choose from the assessments available at their level.</span
-        >
-      </p>
       <div>
         <b>{{ copy() ? 'What gets copied' : 'When editing closes' }}</b>
         <p class="at__muted">
@@ -191,7 +194,14 @@ import { AssessmentTestForm } from '../../forms/assessment-test-form.service';
         align-items: center;
         gap: 14px;
       }
-      .at__note mat-icon,
+      .at__note input {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        accent-color: var(--link);
+      }
+      .at__note { cursor: pointer; }
+
       aside .at__chip:first-child {
         color: var(--link);
       }
@@ -246,11 +256,38 @@ export class AssessmentBasicsComponent {
   readonly error = input<string | null>(null);
   readonly retry = output<void>();
 
+  readonly newSubject = NEW_SUBJECT;
+
+  changeEntry() {
+    const controls = this.form().controls;
+    if (controls.isEntryAssessment.value) {
+      controls.level.setValue(1);
+      if (!controls.subject.value) {
+        controls.subject.setValue(NEW_SUBJECT);
+        this.selectSubject(NEW_SUBJECT);
+      }
+    } else if (
+      controls.subject.value === NEW_SUBJECT ||
+      this.pendingSubject()
+    ) {
+      controls.subject.setValue('');
+      controls.sectionTitle.setValue('');
+    }
+  }
+
+  pendingSubject() {
+    return this.hasUnavailableSubject() && this.form().controls.sectionTitle.value === 'New subject';
+  }
+
   hasUnavailableSubject() {
     const id = this.form().controls.subject.value;
-    return !!id && !this.subjects().some((section) => section._id === id);
+    return !!id && id !== NEW_SUBJECT && !this.subjects().some((section) => section._id === id);
   }
   selectSubject(id: string) {
+    if (id === NEW_SUBJECT) {
+      this.form().controls.sectionTitle.setValue('New subject');
+      return;
+    }
     const section = this.subjects().find((section) => section._id === id);
     if (section) this.form().controls.sectionTitle.setValue(section.sectionTitle);
   }

@@ -79,6 +79,7 @@ import { AssessmentPreviewComponent } from '../../components/assessment-preview.
                     ><b>{{ test.name }}</b
                     ><small
                       >{{ data.subjectLabel(test) }}
+                      @if (test.isEntryAssessment) { <strong> · Entry assessment</strong> }
                       @if (test.hasAttempts) {
                         <strong> · Read only</strong>
                       }

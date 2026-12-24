@@ -74,6 +74,7 @@ type ReviewQuestion = ReturnType<FormGroup<TestQuestionForm>['getRawValue']>;
       <div class="at__row">
         <span class="at__chip">{{ details().sectionTitle }}</span
         ><span class="at__chip">Level {{ details().level }}</span>
+        @if (details().isEntryAssessment) { <span class="at__chip">Entry assessment</span> }
       </div>
       <h4 class="at__footer">Ready to save</h4>
       @for (
@@ -241,7 +242,7 @@ export class AssessmentReviewComponent {
   readonly copy = input(false);
   readonly details =
     input.required<
-      Pick<AssessmentTestPayload, 'name' | 'subject' | 'sectionTitle' | 'level'>
+      Pick<AssessmentTestPayload, 'name' | 'subject' | 'sectionTitle' | 'level' | 'isEntryAssessment'>
     >();
   readonly total = input.required<number>();
   readonly questions = input.required<ReviewQuestion[]>();

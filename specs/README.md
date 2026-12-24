@@ -25,3 +25,5 @@ completed feature records when actual implementation work begins.
 - [007-static-deployment-cleanup](007-static-deployment-cleanup/spec.md): Static deployment cleanup; helper tests, Actions rollout and live Nginx entrypoints verified.
 
 - [Assessment authoring redesign](008-assessment-authoring/spec.md)
+
+- [Entry assessments](009-entry-assessments/spec.md)

@@ -70,6 +70,7 @@ export class AssessmentWizardViewModel {
       subject: subject.value,
       sectionTitle: sectionTitle.value,
       level: level.value,
+      isEntryAssessment: this.form.controls.isEntryAssessment.value,
     };
   }
 

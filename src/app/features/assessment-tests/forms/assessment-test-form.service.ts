@@ -8,12 +8,16 @@ import {
   ValidatorFn,
 } from '@angular/forms';
 import {
-  AssessmentTestDto,
   TestChoiceDto,
   TestQuestionDto,
 } from '@tmdjr/service-nestjs-assessment-test-contracts';
 
-import { AssessmentSubject, AssessmentTestPayload } from '../models/assessment-test';
+import {
+  AdminAssessment,
+  NEW_SUBJECT,
+  AssessmentSubject,
+  AssessmentTestPayload,
+} from '../models/assessment-test';
 
 const nonBlank: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim() ? null : { required: true };
@@ -39,6 +43,7 @@ export type TestQuestionForm = {
 export type AssessmentTestForm = FormGroup<{
   name: FormControl<string>;
   subject: FormControl<AssessmentSubject>;
+  isEntryAssessment: FormControl<boolean>;
   sectionTitle: FormControl<string>;
   level: FormControl<number>;
   testQuestions: FormArray<FormGroup<TestQuestionForm>>;
@@ -48,12 +53,13 @@ export type AssessmentTestForm = FormGroup<{
 export class AssessmentTestFormService {
   constructor(private readonly fb: FormBuilder) {}
 
-  createForm(initial?: Partial<AssessmentTestDto>): AssessmentTestForm {
+  createForm(initial?: Partial<AdminAssessment>): AssessmentTestForm {
     return this.fb.group({
       name: this.fb.control(initial?.name ?? '', {
         validators: [nonBlank, Validators.maxLength(160)],
         nonNullable: true,
       }),
+      isEntryAssessment: this.fb.nonNullable.control(initial?.isEntryAssessment ?? false),
       subject: this.fb.control<AssessmentSubject>(initial?.subject ?? '', {
         validators: [nonBlank],
         nonNullable: true,
@@ -140,7 +146,8 @@ export class AssessmentTestFormService {
 
     return {
       name: raw.name.trim(),
-      subject: raw.subject,
+      isEntryAssessment: raw.isEntryAssessment,
+      ...(raw.isEntryAssessment && raw.subject === NEW_SUBJECT ? {} : { subject: raw.subject }),
       sectionTitle: raw.sectionTitle.trim(),
       level: raw.level,
       testQuestions: raw.testQuestions.map((q) => ({

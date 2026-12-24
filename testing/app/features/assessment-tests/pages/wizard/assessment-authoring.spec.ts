@@ -281,6 +281,7 @@ describe('assessment authoring failures and navigation', () => {
     expect(sent.name).toContain('Copy');
     expect(sent.testQuestions).toEqual(test.testQuestions);
     expect(Object.keys(sent).sort()).toEqual([
+      'isEntryAssessment',
       'level',
       'name',
       'sectionTitle',

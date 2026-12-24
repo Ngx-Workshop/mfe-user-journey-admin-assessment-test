@@ -7,6 +7,31 @@ import { AssessmentBasicsComponent } from '../../../../../../src/app/features/as
 import { AssessmentTestFormService } from '../../../../../../src/app/features/assessment-tests/forms/assessment-test-form.service';
 
 describe('dynamic assessment subject selection', () => {
+  it('reserves a new subject only for entry tests and resets the level', () => {
+    const fixture = TestBed.createComponent(
+      AssessmentBasicsComponent
+    );
+    const forms = TestBed.inject(AssessmentTestFormService);
+    const form = forms.createForm({ level: 3 });
+    fixture.componentRef.setInput('form', form);
+    fixture.detectChanges();
+    const checkbox: HTMLInputElement =
+      fixture.nativeElement.querySelector('input[type=checkbox]');
+    checkbox.click();
+    fixture.detectChanges();
+    const payload = forms.toPayload(form);
+    expect(payload.isEntryAssessment).toBeTrue();
+    expect(payload.level).toBe(1);
+    expect(payload.subject).toBeUndefined();
+    expect(form.controls.subject.valid).toBeTrue();
+    checkbox.click();
+    expect(form.controls.subject.invalid).toBeTrue();
+    expect(
+      forms.createForm({ ...payload, subject: 'angular' }).controls
+        .isEntryAssessment.value
+    ).toBeTrue();
+  });
+
   it('renders server titles, saves the selected ID/title and retains selection after object replacement', async () => {
     const fixture = TestBed.createComponent(
       AssessmentBasicsComponent

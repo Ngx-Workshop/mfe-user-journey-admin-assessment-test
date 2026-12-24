@@ -7,9 +7,12 @@ import {
 export type AssessmentSection = Pick<SectionDto, '_id' | 'sectionTitle'>;
 
 export type AssessmentSubject = AssessmentTestDto['subject'];
+// The wizard uses this option locally. The service allocates the actual section ID.
+export const NEW_SUBJECT = '__new_subject__';
 export type AssessmentTestPayload = {
+  isEntryAssessment?: boolean;
   name: string;
-  subject: AssessmentSubject;
+  subject?: AssessmentSubject;
   sectionTitle: string;
   level: number;
   testQuestions: TestQuestionDto[];
@@ -21,4 +24,7 @@ export type UpdateAssessmentTestPayload = AssessmentTestPayload & {
 };
 
 // Temporary additive compatibility until the next generated contract release.
-export type AdminAssessment = AssessmentTestDto & { hasAttempts?: boolean };
+export type AdminAssessment = AssessmentTestDto & {
+  hasAttempts?: boolean;
+  isEntryAssessment?: boolean;
+};

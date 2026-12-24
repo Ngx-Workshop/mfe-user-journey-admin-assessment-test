@@ -138,3 +138,8 @@ pages. The selected choice updates the answer string as it is edited. Removing
 that choice clears the answer. Preview renders the definition or normalized form
 locally and never calls the learner attempt APIs. Saving returns to the catalog
 with the saved ID and confirmation in router state.
+
+
+## Entry assessments
+
+Entry assessment in Basics sets Level 1. Choose an existing subject or New subject. For the latter, omit subject on save so the assessment service reserves an ID. Link the test in Document Editor before learners start it. Existing attempt locks still apply.
